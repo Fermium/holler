@@ -45,6 +45,10 @@ enum Snapshots {
         let window = NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable]
         window.toolbarStyle = .preference
+        // Keep text fields from taking focus: on a window that only pretends to be key, AutoFill trips over itself.
+        let sink = FocusSink(frame: .zero)
+        window.contentView?.addSubview(sink)
+        window.initialFirstResponder = sink
         return window
     }
 
@@ -109,4 +113,8 @@ private struct MockDesktop: View {
         .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .shadow(color: .black.opacity(0.25), radius: 20, y: 10)
     }
+}
+
+private final class FocusSink: NSView {
+    override var acceptsFirstResponder: Bool { true }
 }

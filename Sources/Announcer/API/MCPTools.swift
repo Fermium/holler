@@ -88,7 +88,7 @@ enum MCPTools {
              description: "The message showing, the ones waiting, the last ones that closed and how, the default voice and the defaults from Settings",
              readOnly: true),
         Spec(name: "list_voices", title: "List voices",
-             description: "Installed voices, best quality first, and which one messages get by default", readOnly: true),
+             description: "Installed voices, best quality first and the Mac’s language first, and which one messages get by default", readOnly: true),
         Spec(name: "dismiss", title: "Dismiss",
              description: "Closes the message showing, or takes a waiting one out of the queue by id. The next one starts",
              properties: [("id", ["type": "string", "description": "A message id like a3. Default: the one showing"])], destructive: true),

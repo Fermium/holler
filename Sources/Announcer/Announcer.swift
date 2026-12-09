@@ -192,7 +192,13 @@ final class Announcer {
     static func voicesJSON() -> [String: Any] {
         let all = Speaker.installedVoices().filter { !$0.novelty && !$0.personal }
         let best = VoicePicker.best(all, language: Speaker.language)
-        let sorted = all.sorted { a, b in a.quality != b.quality ? a.quality > b.quality : (a.language, a.name) < (b.language, b.name) }
+        let base = String(Speaker.language.prefix(2)).lowercased()
+        let sorted = all.sorted { a, b in
+            if a.quality != b.quality { return a.quality > b.quality }
+            let am = a.language.lowercased().hasPrefix(base), bm = b.language.lowercased().hasPrefix(base)
+            if am != bm { return am }
+            return (a.language, a.name) < (b.language, b.name)
+        }
         return [
             "language": Speaker.language,
             "best": best?.name ?? NSNull(),

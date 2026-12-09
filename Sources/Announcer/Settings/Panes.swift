@@ -94,7 +94,7 @@ struct SoundPane: View {
             Section {
                 LabeledContent("Volume") {
                     HStack(spacing: 12) {
-                        Slider(value: Binding(get: { Double(prefs.volume) }, set: { prefs.volume = Int($0.rounded()) }), in: 0...100, step: 5)
+                        Slider(value: Binding(get: { Double(prefs.volume) }, set: { prefs.volume = Int(($0 / 5).rounded()) * 5 }), in: 0...100)
                             .frame(width: 200)
                             .accessibilityValue("\(prefs.volume) percent")
                         Text("\(prefs.volume)%")
@@ -174,6 +174,7 @@ struct APIPane: View {
                 LabeledContent("Port") {
                     TextField("Port", text: $port)
                         .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .frame(width: 72)
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()

@@ -92,7 +92,8 @@ struct OverlayView: View {
             footer
                 .padding(.top, (padding * 0.85).rounded())
         }
-        .padding(padding)
+        .padding([.horizontal, .top], padding)
+        .padding(.bottom, (padding * 0.85).rounded())
         .frame(width: cardWidth, alignment: .leading)
         .background(OverlayStyle.card, in: shape)
         .overlay {

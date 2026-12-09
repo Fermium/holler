@@ -11,7 +11,7 @@ enum Tools {
     static func call(_ name: String, _ args: [String: Any]) async throws(AnnounceError) -> (json: [String: Any], status: Int) {
         let input = Box(object: args)
         let result: Result<(Box, Int), AnnounceError> = await MainActor.run {
-            do {
+            do throws(AnnounceError) {
                 let (json, status) = try run(name, input.object)
                 return .success((Box(object: json), status))
             } catch {
