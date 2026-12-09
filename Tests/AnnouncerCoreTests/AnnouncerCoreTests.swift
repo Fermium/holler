@@ -1,0 +1,144 @@
+@testable import AnnouncerCore
+import Foundation
+import Testing
+
+@Suite struct ParserTests {
+    @Test func textOnlyTakesTheDefaults() throws {
+        let a = try AnnouncementParser.parse(["text": "  Build done  "])
+        #expect(a.text == "Build done")
+        let r = a.resolved(AnnouncementDefaults())
+        #expect(r.volume == 70 && r.showFor == .seconds(10) && r.flash && r.chime && r.speak && r.title == nil)
+    }
+
+    @Test func everyField() throws {
+        let a = try AnnouncementParser.parse(["text": "Hi", "title": "CI", "voice": "Zoe", "volume": 85, "duration": "until clicked",
+                                              "flash": false, "chime": false, "speak": true])
+        #expect(a.title == "CI" && a.voice == "Zoe" && a.volume == 85 && a.showFor == .untilClicked)
+        #expect(a.flash == false && a.chime == false && a.speak == true)
+    }
+
+    @Test func durations() throws {
+        #expect(try AnnouncementParser.duration(30) == .seconds(30))
+        #expect(try AnnouncementParser.duration("2.5") == .seconds(2.5))
+        #expect(try AnnouncementParser.duration("until_clicked") == .untilClicked)
+        #expect(throws: AnnounceError.self) { try AnnouncementParser.duration(0) }
+        #expect(throws: AnnounceError.self) { try AnnouncementParser.duration(4000) }
+        #expect(throws: AnnounceError.self) { try AnnouncementParser.duration("forever") }
+    }
+
+    @Test func refusals() {
+        func code(_ o: [String: Any]) -> String? {
+            do { _ = try AnnouncementParser.parse(o); return nil } catch { return error.code }
+        }
+        #expect(code([:]) == "text_required")
+        #expect(code(["text": "   "]) == "text_required")
+        #expect(code(["text": 3]) == "bad_text")
+        #expect(code(["text": String(repeating: "a", count: 1001)]) == "text_too_long")
+        #expect(code(["text": "x", "volume": 101]) == "bad_volume")
+        #expect(code(["text": "x", "volume": true]) == "bad_volume")
+        #expect(code(["text": "x", "flash": "maybe"]) == "bad_flash")
+        #expect(code(["text": "x", "colour": "red"]) == "unknown_field")
+        #expect(code(["text": "x", "_via": "http"]) == nil)
+    }
+
+    @Test func errorsFollowTheCopyRules() {
+        do { _ = try AnnouncementParser.parse(["text": "x", "colour": "red"]) } catch {
+            #expect(!error.message.hasSuffix("."))
+            #expect(!error.message.contains(". "))
+        }
+    }
+}
+
+@Suite struct QueueTests {
+    @Test func oneAtATimeInOrder() throws {
+        var q = AnnouncementQueue()
+        let (a, pa) = try q.enqueue(Announcement(text: "one"))
+        let (b, pb) = try q.enqueue(Announcement(text: "two"))
+        #expect(a.id == "a1" && b.id == "a2" && pa == 0 && pb == 1)
+        #expect(q.startNext()?.id == "a1")
+        #expect(q.startNext() == nil, "never two at once")
+        let (_, pc) = try q.enqueue(Announcement(text: "three"))
+        #expect(pc == 2)
+        #expect(q.finishCurrent(.finished)?.id == "a1")
+        #expect(q.startNext()?.id == "a2")
+        #expect(q.recent.first?.closedBy == .finished)
+    }
+
+    @Test func staleFinishIsIgnored() throws {
+        var q = AnnouncementQueue()
+        _ = try q.enqueue(Announcement(text: "one"))
+        _ = q.startNext()
+        #expect(q.finishCurrent(.finished, id: "a9") == nil)
+        #expect(q.current?.id == "a1")
+    }
+
+    @Test func clearAndRemove() throws {
+        var q = AnnouncementQueue()
+        for t in ["a", "b", "c"] { _ = try q.enqueue(Announcement(text: t)) }
+        _ = q.startNext()
+        #expect(q.remove("a3")?.text == "c")
+        #expect(q.find("a3")?.state == "dismissed")
+        #expect(q.clear().map(\.id) == ["a1", "a2"])
+        #expect(q.isIdle)
+        #expect(q.find("a1")?.state == "cleared")
+    }
+
+    @Test func fullQueueRefuses() throws {
+        var q = AnnouncementQueue()
+        for _ in 0..<AnnouncementQueue.maxWaiting { _ = try q.enqueue(Announcement(text: "x")) }
+        #expect(throws: AnnounceError.self) { try q.enqueue(Announcement(text: "x")) }
+    }
+}
+
+@Suite struct VoiceTests {
+    let voices = [
+        VoiceInfo(id: "com.apple.voice.compact.en-GB.Daniel", name: "Daniel", language: "en-GB", quality: .standard),
+        VoiceInfo(id: "com.apple.voice.enhanced.en-GB.Daniel", name: "Daniel", language: "en-GB", quality: .enhanced),
+        VoiceInfo(id: "com.apple.voice.premium.en-US.Zoe", name: "Zoe (Premium)", language: "en-US", quality: .premium),
+        VoiceInfo(id: "com.apple.speech.synthesis.voice.Bubbles", name: "Bubbles", language: "en-US", quality: .premium, novelty: true),
+        VoiceInfo(id: "com.apple.voice.premium.it-IT.Federica", name: "Federica (Premium)", language: "it-IT", quality: .premium),
+    ]
+
+    @Test func qualityWinsWithinTheLanguage() {
+        #expect(VoicePicker.best(voices, language: "en-GB")?.name == "Zoe (Premium)")
+        #expect(VoicePicker.best(voices, language: "it_IT")?.name == "Federica (Premium)")
+    }
+
+    @Test func regionBreaksTies() {
+        let two = [VoiceInfo(id: "a", name: "Ava", language: "en-US", quality: .premium),
+                   VoiceInfo(id: "b", name: "Serena", language: "en-GB", quality: .premium)]
+        #expect(VoicePicker.best(two, language: "en-GB")?.name == "Serena")
+    }
+
+    @Test func noveltyNeverWins() {
+        let only = [voices[0], voices[3]]
+        #expect(VoicePicker.best(only, language: "en-US")?.name == "Daniel")
+        #expect(!VoicePicker.hasGoodVoice(only, language: "en-US"))
+        #expect(VoicePicker.hasGoodVoice(voices, language: "en-US"))
+    }
+
+    @Test func unknownLanguageFallsBackToEnglish() {
+        #expect(VoicePicker.best(voices, language: "fi-FI")?.name == "Zoe (Premium)")
+    }
+
+    @Test func matching() {
+        #expect(VoicePicker.match("Zoe", in: voices)?.quality == .premium)
+        #expect(VoicePicker.match("daniel", in: voices)?.quality == .enhanced)
+        #expect(VoicePicker.match("com.apple.voice.compact.en-GB.Daniel", in: voices)?.quality == .standard)
+        #expect(VoicePicker.match("Zo", in: voices) == nil)
+    }
+}
+
+@Suite struct TypeScaleTests {
+    @Test func shortIsBiggerThanLong() {
+        let w = 1180.0
+        #expect(TypeScale.message(characters: 20, width: w) > TypeScale.message(characters: 100, width: w))
+        #expect(TypeScale.message(characters: 100, width: w) > TypeScale.message(characters: 900, width: w))
+    }
+
+    @Test func scalesWithTheDisplay() {
+        #expect(TypeScale.message(characters: 20, width: 600) < TypeScale.message(characters: 20, width: 1200))
+        #expect(TypeScale.cardWidth(screenWidth: 5120) == 1280)
+        #expect(TypeScale.cardWidth(screenWidth: 1512) == 1179)
+    }
+}
