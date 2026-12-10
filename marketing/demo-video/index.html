@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground: #0b0b0d; --ink: #f4f4f5; --dim: rgba(244,244,245,.62); --ok: #4ade80; --bad: #fb923c; --font: -apple-system, "SF Pro Display", system-ui, "Helvetica Neue", sans-serif; --mono: Menlo, "SF Mono", ui-monospace, monospace; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--ground); }
+      .clip { position: absolute; }
+      .full { left: 0; top: 0; width: 1920px; height: 1080px; }
+
+      /* product footage */
+      #win { position: absolute; left: 216px; top: 128px; width: 1488px; height: 930px; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.12); opacity: 0; }
+      #win video { left: 0; top: 0; width: 1488px; height: 930px; display: block; opacity: 0; }
+      .cap { left: 0; top: 8px; width: 1920px; height: 112px; display: flex; align-items: center; justify-content: center; }
+      .pill { padding: 18px 48px; border-radius: 999px; background: rgba(8,8,10,.86); box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(255,255,255,.14); }
+      .txt { font-size: 50px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+
+      /* cards */
+      .card { background: var(--ground); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; text-align: center; }
+      .card img { width: 220px; height: 220px; display: block; border-radius: 50px; }
+      .word { font-size: 128px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+      .sub { font-size: 58px; font-weight: 500; letter-spacing: -0.02em; color: var(--dim); }
+      .url { font-size: 50px; font-weight: 600; color: #0b0b0d; background: var(--ink); padding: 18px 50px; border-radius: 999px; }
+      .big { font-size: 104px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; }
+      .intro-kicker { font-size: 92px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+      .tag { font-size: 62px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; color: var(--dim); }
+      .tag b { color: var(--ink); font-weight: 600; }
+
+      /* story captions */
+      .say { left: 0; top: 44px; width: 1920px; height: 190px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 66px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.16; }
+
+      /* drawn scene */
+      #scene { background: linear-gradient(#17171d 0, #17171d 1000px, #101014 1000px); transform-origin: 1490px 400px; }
+      #dusk { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(3,4,14,.55); opacity: 0; }
+      #room { position: absolute; left: 0; top: 0; }
+      #monitor { position: absolute; left: 190px; top: 286px; width: 940px; height: 552px; border-radius: 22px; background: #0d0d10; border: 4px solid #34343c; overflow: hidden; box-shadow: 0 0 90px rgba(74,222,128,.16); }
+      #tbar { height: 46px; background: #1c1c21; display: flex; align-items: center; gap: 10px; padding: 0 18px; font: 500 20px var(--mono); color: rgba(244,244,245,.5); }
+      #tbar i { width: 14px; height: 14px; border-radius: 50%; background: #4a4a52; display: block; }
+      #tbar span { margin-left: 14px; }
+      #view { position: absolute; left: 30px; top: 68px; width: 610px; height: 456px; overflow: hidden; font: 500 22px/38px var(--mono); white-space: nowrap; color: rgba(244,244,245,.78); }
+      #lines div, #stuck .d { white-space: pre; }
+      #lines .g { color: var(--ok); } #lines .b { color: #7dd3fc; } #lines .d { color: rgba(244,244,245,.55); }
+      #stuck { position: absolute; left: 0; top: 0; width: 610px; height: 456px; opacity: 0; }
+      #stuck .d { color: rgba(244,244,245,.3); }
+      #stuck .hey { margin-top: 60px; font: 700 54px/1.1 var(--mono); color: var(--ink); letter-spacing: -0.03em; }
+      #stuck .wait { margin-top: 26px; font: 500 28px/1.2 var(--mono); color: var(--bad); }
+      #cursor { display: inline-block; width: 15px; height: 30px; background: var(--bad); vertical-align: -5px; margin-left: 8px; }
+      #side { position: absolute; left: 664px; top: 46px; width: 268px; height: 498px; border-left: 2px solid #1f1f25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+      #facebox { position: relative; width: 190px; height: 190px; }
+      #facebox svg { position: absolute; left: 0; top: 0; width: 190px; height: 190px; }
+      .status { position: relative; width: 240px; height: 40px; font: 600 26px/40px var(--mono); text-align: center; }
+      .status div { position: absolute; left: 0; top: 0; width: 240px; }
+      #st-ok { color: var(--ok); } #st-bad { color: var(--bad); opacity: 0; }
+      #face-sad { opacity: 0; }
+      #clock { position: absolute; left: 1380px; top: 290px; width: 220px; height: 220px; }
+      #chair { position: absolute; left: 1330px; top: 570px; width: 320px; height: 490px; transform-origin: 160px 300px; }
+      .bar { left: 0; top: 1074px; height: 6px; width: 1920px; background: var(--ink); transform-origin: left center; opacity: .7; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute">
+      <symbol id="sym-happy" viewBox="0 0 200 200">
+        <line x1="100" y1="20" x2="100" y2="42" stroke="#4ade80" stroke-width="7" stroke-linecap="round" />
+        <circle cx="100" cy="15" r="9" fill="#4ade80" />
+        <rect x="22" y="42" width="156" height="134" rx="38" fill="#14221a" stroke="#4ade80" stroke-width="7" />
+        <path d="M58 104 q16 -22 32 0" fill="none" stroke="#f4f4f5" stroke-width="9" stroke-linecap="round" />
+        <path d="M110 104 q16 -22 32 0" fill="none" stroke="#f4f4f5" stroke-width="9" stroke-linecap="round" />
+        <path d="M70 128 q30 30 60 0" fill="none" stroke="#f4f4f5" stroke-width="9" stroke-linecap="round" />
+        <circle cx="50" cy="126" r="9" fill="#4ade80" opacity=".35" /><circle cx="150" cy="126" r="9" fill="#4ade80" opacity=".35" />
+      </symbol>
+      <symbol id="sym-sad" viewBox="0 0 200 200">
+        <path d="M100 42 q-4 -14 -16 -22" fill="none" stroke="#fb923c" stroke-width="7" stroke-linecap="round" />
+        <circle cx="80" cy="17" r="9" fill="#fb923c" />
+        <rect x="22" y="42" width="156" height="134" rx="38" fill="#241a12" stroke="#fb923c" stroke-width="7" />
+        <path d="M54 88 l32 -12" fill="none" stroke="#f4f4f5" stroke-width="8" stroke-linecap="round" />
+        <path d="M146 88 l-32 -12" fill="none" stroke="#f4f4f5" stroke-width="8" stroke-linecap="round" />
+        <circle cx="74" cy="106" r="9" fill="#f4f4f5" /><circle cx="126" cy="106" r="9" fill="#f4f4f5" />
+        <path d="M72 150 q28 -26 56 0" fill="none" stroke="#f4f4f5" stroke-width="9" stroke-linecap="round" />
+        <path d="M148 116 q-11 17 0 24 q11 -7 0 -24" fill="#60a5fa" />
+      </symbol>
+    </svg>
+
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45" data-width="1920" data-height="1080">
+      <div id="win">
+        <video id="v-m" class="clip" src="assets/m.mp4" data-start="27.2" data-duration="6.0" data-track-index="1" muted playsinline></video>
+        <video id="v-s" class="clip" src="assets/s.mp4" data-start="33.2" data-duration="4.2" data-track-index="1" muted playsinline></video>
+      </div>
+      <div id="cap-m" class="clip cap" data-start="27.2" data-duration="6.0" data-track-index="2"><div class="pill"><div class="txt">MCP enabled.</div></div></div>
+      <div id="cap-s" class="clip cap" data-start="33.2" data-duration="4.2" data-track-index="2"><div class="pill"><div class="txt">Uses modern Kokoro text-to-speech voices.</div></div></div>
+      <audio id="au-tick" src="assets/tick.mp3" data-start="10.8" data-duration="6.6" data-volume="1" data-track-index="6"></audio>
+      <audio id="au-m" src="assets/m.mp3" data-start="27.2" data-duration="6.0" data-volume="1" data-track-index="5"></audio>
+
+      <!-- steps 1 to 3: drawn office -->
+      <div id="scene" class="clip full" data-start="0" data-duration="17.5" data-track-index="3">
+        <svg id="room" width="1920" height="1080" viewBox="0 0 1920 1080">
+          <!-- desk -->
+          <rect x="110" y="880" width="1150" height="26" rx="8" fill="#3b3b44" />
+          <rect x="150" y="906" width="20" height="150" fill="#2a2a31" /><rect x="1200" y="906" width="20" height="150" fill="#2a2a31" />
+          <!-- monitor stand -->
+          <rect x="630" y="838" width="60" height="34" fill="#2a2a31" /><rect x="530" y="868" width="260" height="14" rx="7" fill="#34343c" />
+          <!-- coffee cup -->
+          <g id="steam" fill="none" stroke="rgba(244,244,245,.5)" stroke-width="5" stroke-linecap="round">
+            <path id="st1" d="M1178 800 q-10 -14 0 -28 q10 -14 0 -28" /><path id="st2" d="M1202 800 q-10 -14 0 -28 q10 -14 0 -28" />
+          </g>
+          <path d="M1160 816 h60 v44 a20 20 0 0 1 -20 20 h-20 a20 20 0 0 1 -20 -20 z" fill="#e7e5e4" />
+          <path d="M1220 828 h10 a14 14 0 0 1 0 28 h-10" fill="none" stroke="#e7e5e4" stroke-width="7" />
+        </svg>
+        <svg id="chair" viewBox="0 0 320 490">
+          <rect x="70" y="10" width="180" height="210" rx="42" fill="#4a4a55" stroke="#62626e" stroke-width="5" />
+          <rect x="148" y="216" width="24" height="56" fill="#34343c" />
+          <rect x="38" y="262" width="244" height="50" rx="24" fill="#4a4a55" stroke="#62626e" stroke-width="5" />
+          <rect x="150" y="312" width="20" height="96" fill="#34343c" />
+          <path d="M160 404 L46 446 M160 404 L274 446 M160 404 L160 452" stroke="#34343c" stroke-width="14" stroke-linecap="round" fill="none" />
+          <circle cx="46" cy="462" r="15" fill="#62626e" /><circle cx="274" cy="462" r="15" fill="#62626e" /><circle cx="160" cy="468" r="15" fill="#62626e" />
+        </svg>
+        <div id="dusk"></div>
+        <svg id="clock" viewBox="0 0 220 220">
+          <circle cx="110" cy="110" r="104" fill="#f4f4f5" stroke="#34343c" stroke-width="10" />
+          <g id="ticks" stroke="#0b0b0d" stroke-linecap="round"></g>
+          <line id="h-hour" x1="110" y1="110" x2="110" y2="58" stroke="#0b0b0d" stroke-width="9" stroke-linecap="round" />
+          <line id="h-min" x1="110" y1="118" x2="110" y2="32" stroke="#0b0b0d" stroke-width="5" stroke-linecap="round" />
+          <circle cx="110" cy="110" r="8" fill="#ef4444" />
+        </svg>
+        <div id="monitor">
+          <div id="tbar"><i></i><i></i><i></i><span>agent</span></div>
+          <div id="view">
+            <div id="lines">
+              <div class="b">$ agent run "ship the new checkout"</div>
+              <div>Reading the project...</div>
+              <div class="d">  142 files indexed</div>
+              <div>Planning the work...</div>
+              <div class="d">  9 steps</div>
+              <div>Editing src/checkout/cart.ts</div>
+              <div>Editing src/checkout/totals.ts</div>
+              <div>Running tests...</div>
+              <div class="g">  cart      48 passed</div>
+              <div class="g">  totals    31 passed</div>
+              <div>Editing src/checkout/coupons.ts</div>
+              <div>Editing src/checkout/tax.ts</div>
+              <div>Running tests...</div>
+              <div class="g">  coupons   22 passed</div>
+              <div class="g">  tax       17 passed</div>
+              <div>Step 4 of 9 done</div>
+              <div>Editing src/orders/receipt.ts</div>
+              <div>Editing src/orders/email.ts</div>
+              <div>Running tests...</div>
+              <div class="g">  receipt   12 passed</div>
+              <div class="g">  email     9 passed</div>
+              <div>Step 5 of 9 done</div>
+              <div>Editing src/orders/refunds.ts</div>
+              <div>Running tests...</div>
+              <div class="g">  refunds   26 passed</div>
+              <div>Step 6 of 9 done</div>
+              <div>Updating the docs...</div>
+              <div>Editing src/payments/keys.ts</div>
+              <div>Step 7 of 9: deploy to staging</div>
+              <div class="d">  checking access...</div>
+            </div>
+            <div id="stuck">
+              <div class="d">Step 7 of 9: deploy to staging</div>
+              <div class="d">  checking access...</div>
+              <div class="hey">Hey, I'm stuck 😞</div>
+              <div class="wait"><span id="waitmsg">Waiting for you</span><span id="cursor"></span></div>
+            </div>
+          </div>
+          <div id="side">
+            <div id="facebox">
+              <svg id="face-happy"><use href="#sym-happy" /></svg>
+              <svg id="face-sad"><use href="#sym-sad" /></svg>
+            </div>
+            <div class="status"><div id="st-ok">● Working</div></div>
+          </div>
+        </div>
+      </div>
+      <div id="say-1" class="clip say" data-start="0" data-duration="6.4" data-track-index="4"><div>Your agent can run for hours without you,<br />while you do other tasks around the office.</div></div>
+      <div id="say-2" class="clip say" data-start="6.4" data-duration="4.1" data-track-index="4"><div>But what happens when your agent needs you?</div></div>
+
+      <!-- step 4 -->
+      <div id="waste" class="clip full card" data-start="17.5" data-duration="4.7" data-track-index="3">
+        <div class="big" id="w-1">You wasted the entire day.</div>
+        <div class="big" id="w-2">And now you've wasted<br />your subscription.</div>
+      </div>
+      <!-- step 5 -->
+      <div id="intro" class="clip full card" data-start="22.2" data-duration="5.0" data-track-index="3">
+        <img id="i-icon" src="assets/icon.png" alt="" />
+        <div class="intro-kicker" id="i-word">Introducing Holler</div>
+        <div class="tag" id="i-sub">Big, loud <b>(perhaps slightly obnoxious)</b><br />notifications for your agents.</div>
+      </div>
+      <!-- step 7 -->
+      <div id="call" class="clip full card" data-start="37.4" data-duration="3.6" data-track-index="3">
+        <svg id="c-face" width="230" height="230"><use href="#sym-happy" /></svg>
+        <div class="big" id="c-txt">Now your agent can call you<br />when it needs you.</div>
+      </div>
+      <!-- step 8 -->
+      <div id="end" class="clip full card" data-start="41" data-duration="4" data-track-index="3">
+        <img id="e-icon" src="assets/icon.png" alt="" />
+        <div class="word" id="e-word">Holler</div>
+        <div class="sub" id="e-sub">Free for Mac</div>
+        <div class="url" id="e-url">fermium.ltd.uk/apps</div>
+      </div>
+      <div id="bar" class="clip bar" data-start="0" data-duration="45" data-track-index="7"></div>
+    </div>
+    <script>
+      // clock ticks
+      (function () {
+        const g = document.getElementById("ticks"); let s = "";
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, big = i % 3 === 0, r1 = big ? 78 : 84, r2 = 92;
+          s += '<line x1="' + (110 + r1 * Math.sin(a)).toFixed(2) + '" y1="' + (110 - r1 * Math.cos(a)).toFixed(2) + '" x2="' + (110 + r2 * Math.sin(a)).toFixed(2) + '" y2="' + (110 - r2 * Math.cos(a)).toFixed(2) + '" stroke-width="' + (big ? 7 : 4) + '" />'; }
+        g.innerHTML = s;
+      })();
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const D = 45;
+      tl.fromTo("#bar", { scaleX: 0 }, { scaleX: 1, duration: D, ease: "none" }, 0);
+
+      // ---- step 1: happy agent, empty chair (0 to 6.4)
+      const H0 = 9 * 30 + 5, M0 = 60;               // 9:10
+      tl.set("#h-hour", { rotation: H0, svgOrigin: "110 110" }, 0);
+      tl.set("#h-min", { rotation: M0, svgOrigin: "110 110" }, 0);
+      tl.from("#say-1 div", { y: -20, opacity: 0, duration: 0.45, ease: "power3.out" }, 0.25);
+      tl.to("#say-1 div", { opacity: 0, duration: 0.2, ease: "power2.in" }, 6.15);
+      tl.fromTo("#lines", { y: 0 }, { y: -38 * 18, duration: 6.0, ease: "steps(18)" }, 0.3);
+      tl.to("#facebox", { y: -8, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 11 }, 0.2);
+      tl.fromTo("#chair", { rotation: -5 }, { rotation: 0, duration: 2.4, ease: "elastic.out(1.2, 0.35)" }, 0.1);
+      tl.fromTo("#st1", { y: 10, opacity: 0 }, { y: -14, opacity: 1, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: 5 }, 0.2);
+      tl.fromTo("#st2", { y: 12, opacity: 0 }, { y: -12, opacity: 1, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: 5 }, 0.45);
+
+      // ---- step 2: stuck (6.4 to 10.5)
+      const T2 = 6.4;
+      tl.set("#lines", { opacity: 0 }, T2); tl.set("#stuck", { opacity: 1 }, T2);
+      tl.set("#face-happy", { opacity: 0 }, T2); tl.set("#face-sad", { opacity: 1 }, T2);
+      tl.set("#st-ok", { opacity: 0 }, T2);
+      tl.set("#monitor", { borderColor: "#fb923c", boxShadow: "0 0 90px rgba(251,146,60,.22)" }, T2);
+      tl.fromTo("#monitor", { x: -10 }, { x: 0, duration: 0.5, ease: "elastic.out(1.4, 0.25)", immediateRender: false }, T2);
+      tl.from("#stuck .hey", { scale: 0.8, opacity: 0, transformOrigin: "0 50%", duration: 0.4, ease: "back.out(1.8)" }, T2 + 0.05);
+      tl.from("#stuck .wait", { opacity: 0, duration: 0.3 }, T2 + 0.7);
+      tl.to("#facebox", { y: 39, rotation: -5, duration: 0.6, ease: "power2.out" }, T2 + 0.1);
+      for (let t = T2 + 1.2; t < 17.4; t += 0.5) tl.set("#cursor", { opacity: Math.round((t - T2 - 1.2) / 0.5) % 2 ? 1 : 0 }, t);
+      tl.from("#say-2 div", { y: -20, opacity: 0, duration: 0.4, ease: "power3.out" }, T2 + 0.25);
+      tl.to("#say-2 div", { opacity: 0, duration: 0.2, ease: "power2.in" }, 10.25);
+
+      // ---- step 3: the clock (10.5 to 15.4), then back to the agent (15.4 to 17.5)
+      tl.to("#scene", { scale: 3.5, x: 960 - 1490, y: 540 - 400, duration: 1.1, ease: "power2.inOut" }, 10.5);
+      tl.to("#h-hour", { rotation: H0 + 270, svgOrigin: "110 110", duration: 4.0, ease: "power1.inOut" }, 11.1);
+      tl.to("#h-min", { rotation: M0 + 360 * 9, svgOrigin: "110 110", duration: 4.0, ease: "power1.inOut" }, 11.1);
+      tl.to("#dusk", { opacity: 1, duration: 4.0, ease: "power1.inOut" }, 11.1);
+      tl.set("#scene", { scale: 1, x: 0, y: 0 }, 15.4);
+      tl.set("#steam", { opacity: 0 }, 15.4);
+      tl.set("#waitmsg", { textContent: "Still waiting for you" }, 15.4);
+      tl.to("#facebox", { y: 45, rotation: -8, duration: 1.2, ease: "sine.inOut" }, 15.5);
+
+      // ---- step 4 (17.5 to 22.2)
+      tl.from("#w-1", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, 17.6);
+      tl.to("#w-1", { opacity: 0.4, duration: 0.3 }, 19.6);
+      tl.from("#w-2", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, 19.65);
+      tl.to("#waste", { opacity: 0, duration: 0.25, ease: "power2.in" }, 21.95);
+
+      // ---- step 5 (22.2 to 27.2)
+      tl.from("#i-icon", { scale: 0.6, opacity: 0, duration: 0.55, ease: "back.out(1.8)" }, 22.3);
+      tl.from("#i-word", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, 22.55);
+      tl.from("#i-sub", { y: 24, opacity: 0, duration: 0.45, ease: "power3.out" }, 23.6);
+      tl.to("#intro", { opacity: 0, duration: 0.25, ease: "power2.in" }, 26.95);
+
+      // ---- step 6: real footage (27.2 to 37.4)
+      tl.set("#win", { opacity: 1 }, 27.2);
+      const segs = [["m", 27.2, 6.0], ["s", 33.2, 4.2]];
+      segs.forEach(([k, s, d], i) => {
+        tl.set("#v-" + k, { opacity: 1 }, s);
+        if (i < segs.length - 1) tl.set("#v-" + k, { opacity: 0 }, s + d);
+        tl.fromTo("#cap-" + k + " .pill", { y: -24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, s + 0.12);
+        tl.to("#cap-" + k + " .pill", { opacity: 0, duration: 0.2, ease: "power2.in" }, s + d - 0.2);
+      });
+
+      // ---- step 7 (37.4 to 41)
+      tl.set("#win", { opacity: 0 }, 37.4);
+      tl.from("#call", { opacity: 0, duration: 0.3, ease: "power2.out" }, 37.4);
+      tl.from("#c-face", { scale: 0.6, opacity: 0, duration: 0.5, ease: "back.out(1.8)" }, 37.5);
+      tl.from("#c-txt", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, 37.7);
+      tl.to("#c-face", { y: -10, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 5 }, 38.1);
+
+      // ---- step 8 (41 to 45)
+      tl.from("#end", { opacity: 0, duration: 0.3, ease: "power2.out" }, 41.0);
+      tl.from("#e-icon", { scale: 0.8, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 41.15);
+      tl.from("#e-word", { y: 26, opacity: 0, duration: 0.4, ease: "power3.out" }, 41.3);
+      tl.from("#e-sub", { y: 22, opacity: 0, duration: 0.4, ease: "power3.out" }, 41.5);
+      tl.from("#e-url", { y: 22, opacity: 0, duration: 0.4, ease: "power3.out" }, 41.7);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
