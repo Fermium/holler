@@ -25,8 +25,14 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         KokoroVoice.shared.voices + appleVoices()
     }
 
+    /// Apple's voices, each once: macOS lists some twice under different identifiers.
     static func appleVoices() -> [VoiceInfo] {
-        AVSpeechSynthesisVoice.speechVoices().map(info)
+        VoiceLabels.dedupe(AVSpeechSynthesisVoice.speechVoices().map(info)).kept
+    }
+
+    /// The Apple rows dropped as duplicates, for the log and the report.
+    static func droppedAppleVoices() -> [VoiceInfo] {
+        VoiceLabels.dedupe(AVSpeechSynthesisVoice.speechVoices().map(info)).dropped
     }
 
     static func info(_ v: AVSpeechSynthesisVoice) -> VoiceInfo {

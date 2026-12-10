@@ -229,3 +229,47 @@ import Testing
         #expect(throws: AnnounceError.self) { try AnnouncementParser.parse(["text": "x", "screens": "left"]) }
     }
 }
+
+@Suite struct VoiceLabelTests {
+    // What this Mac lists, trimmed: Daniel twice (compact and super-compact), Eddy in two regions,
+    // a premium Ava and a plain one, and Kokoro voices.
+    let voices = [
+        VoiceInfo(id: "com.apple.voice.compact.en-GB.Daniel", name: "Daniel", language: "en-GB", quality: .standard),
+        VoiceInfo(id: "com.apple.voice.super-compact.en-GB.Daniel", name: "Daniel", language: "en-GB", quality: .standard),
+        VoiceInfo(id: "com.apple.eloquence.en-GB.Eddy", name: "Eddy", language: "en-GB", quality: .standard),
+        VoiceInfo(id: "com.apple.eloquence.en-US.Eddy", name: "Eddy", language: "en-US", quality: .standard),
+        VoiceInfo(id: "com.apple.voice.premium.en-US.Ava", name: "Ava (Premium)", language: "en-US", quality: .premium),
+        VoiceInfo(id: "com.apple.voice.compact.en-US.Ava", name: "Ava", language: "en-US", quality: .standard),
+        VoiceInfo(id: "com.apple.voice.compact.en-US.Samantha", name: "Samantha", language: "en-US", quality: .standard),
+    ] + ["bf_emma", "af_heart"].compactMap(VoiceInfo.kokoro)
+
+    @Test func duplicatesGoKeepingTheFullerOne() {
+        let (kept, dropped) = VoiceLabels.dedupe(voices + [voices[0]])
+        #expect(dropped.map(\.id).sorted() == ["com.apple.voice.compact.en-GB.Daniel", "com.apple.voice.super-compact.en-GB.Daniel"])
+        #expect(kept.filter { $0.name == "Daniel" }.map(\.id) == ["com.apple.voice.compact.en-GB.Daniel"])
+    }
+
+    @Test func labelsNameSourceRegionAndQuality() {
+        let kept = VoiceLabels.dedupe(voices).kept
+        let l = VoiceLabels.labels(kept)
+        #expect(l["com.apple.voice.compact.en-US.Samantha"] == "Samantha (Apple, US)")
+        #expect(l["com.apple.voice.compact.en-GB.Daniel"] == "Daniel (Apple, UK)")
+        #expect(l["com.apple.eloquence.en-GB.Eddy"] == "Eddy (Apple, UK)")
+        #expect(l["com.apple.eloquence.en-US.Eddy"] == "Eddy (Apple, US)")
+        #expect(l["com.apple.voice.premium.en-US.Ava"] == "Ava (Apple, US, Premium)")
+        #expect(l["com.apple.voice.compact.en-US.Ava"] == "Ava (Apple, US)")
+        #expect(l["kokoro:bf_emma"] == "Emma (Kokoro, UK)")
+        #expect(l["kokoro:af_heart"] == "Heart (Kokoro, US)")
+        #expect(Set(l.values).count == l.count, "every row reads differently")
+    }
+
+    @Test func kokoroFirstThenRegionThenName() {
+        let order = VoiceLabels.sorted(VoiceLabels.dedupe(voices).kept).map { VoiceLabels.labels(voices)[$0.id] ?? "" }
+        #expect(order.prefix(2) == ["Emma (Kokoro, UK)", "Heart (Kokoro, US)"])
+        #expect(order.dropFirst(2).first == "Daniel (Apple, UK)")
+    }
+
+    @Test func requestsCanUseTheDisplayName() {
+        #expect(VoicePicker.match("Eddy (Apple, US)", in: voices)?.id == "com.apple.eloquence.en-US.Eddy")
+    }
+}

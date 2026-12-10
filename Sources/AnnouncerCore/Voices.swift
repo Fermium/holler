@@ -95,6 +95,8 @@ public enum VoicePicker {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return nil }
         if let exact = voices.first(where: { $0.id.lowercased() == q || $0.id.lowercased() == VoiceInfo.kokoroPrefix + q }) { return exact }
+        let labels = VoiceLabels.labels(voices)
+        if let labelled = voices.first(where: { labels[$0.id]?.lowercased() == q }) { return labelled }
         let named = voices.filter { $0.name.lowercased() == q }
         if let v = named.max(by: { $0.quality < $1.quality }) { return v }
         let prefixed = voices.filter { $0.name.lowercased().hasPrefix(q + " ") || $0.name.lowercased().hasPrefix(q + "(") }

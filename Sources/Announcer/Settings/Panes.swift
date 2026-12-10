@@ -136,7 +136,7 @@ struct VoicePane: View {
                 Toggle("Read messages aloud", isOn: $prefs.speak)
             }
             Section {
-                VoiceList(voices: voices.filter(\.isKokoro), apple: appleVoices, best: best, selection: $prefs.voice)
+                VoiceList(voices: VoiceLabels.sorted(voices.filter(\.isKokoro)), apple: appleVoices, best: best, selection: $prefs.voice)
                     .disabled(!prefs.speak)
                 if !hasGoodVoice {
                     LabeledContent {
@@ -161,11 +161,10 @@ struct VoicePane: View {
         }
     }
 
-    /// Apple voices in the Mac's language, best first.
+    /// Apple voices in the Mac's language, by region, then name.
     private var appleVoices: [VoiceInfo] {
         let base = String(Speaker.language.prefix(2)).lowercased()
-        return voices.filter { !$0.isKokoro && $0.language.lowercased().hasPrefix(base) }
-            .sorted { $0.quality != $1.quality ? $0.quality > $1.quality : ($0.name, $0.language) < ($1.name, $1.language) }
+        return VoiceLabels.sorted(voices.filter { !$0.isKokoro && $0.language.lowercased().hasPrefix(base) })
     }
 
     static func openVoiceSettings() {
@@ -184,6 +183,7 @@ struct VoiceList: View {
     @State private var playing: String?
 
     private var chosen: String? { selection ?? best?.id }
+    private var labels: [String: String] { VoiceLabels.labels(voices + apple) }
 
     var body: some View {
         ScrollViewReader { scroller in
@@ -211,7 +211,7 @@ struct VoiceList: View {
                 .opacity(selected ? 1 : 0)
                 .frame(width: 16)
                 .accessibilityHidden(true)
-            Text(VoiceList.label(v))
+            Text(labels[v.id] ?? v.name)
                 .lineLimit(1)
             Spacer(minLength: 8)
             IconButton(symbol: isPlaying ? "stop.fill" : "play.fill", label: isPlaying ? "Stop" : "Preview") { toggle(v) }
@@ -237,12 +237,6 @@ struct VoiceList: View {
             await Speaker.shared.preview(v)
             if playing == v.id { playing = nil }
         }
-    }
-
-    static func label(_ v: VoiceInfo) -> String {
-        if v.isKokoro { return v.name.replacingOccurrences(of: " (Kokoro)", with: "") }
-        let name = v.name.contains("(") ? v.name : "\(v.name) (\(v.quality.word.capitalized))"
-        return v.quality == .standard ? v.name : name
     }
 }
 

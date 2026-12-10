@@ -45,7 +45,7 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 ## Settings, Voice
 - Tab: Voice
 - Read messages aloud
-- Voice list rows: {Kokoro voice}, like Heart or Emma · {Apple voice} (Premium) · {Apple voice} (Enhanced) · {Apple voice}
+- Voice list rows: {name} ({source}, {region}) and, for Apple's better voices, ({source}, {region}, Premium) or ({source}, {region}, Enhanced); like Heart (Kokoro, US), Emma (Kokoro, UK), Daniel (Apple, UK), Samantha (Apple, US), Ava (Apple, US, Premium). Sources: Kokoro, Apple. Regions: UK for Great Britain, else the country code (US, AU, IE, IN, ZA)
 - Preview · Stop (icon button tooltips)
 - Preview line, spoken: Build finished. Three tests failed
 - No premium voice installed (shown only when Kokoro can't load and no premium or enhanced Apple voice is installed)
@@ -85,6 +85,9 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 - API docs and MCP: voice field: A Kokoro or Apple voice from GET /v1/voices, by id (kokoro:bf_emma, or just bf_emma) or name (Emma). Default: the voice in Settings, else Kokoro Heart
 - API docs: Returns the voices, best first: Kokoro, the neural voice inside the app, then the Apple voices installed. Apple voices speak if Kokoro can't
 - Voice quality: neural is Kokoro, which ships inside the app
+- API docs: display_name: How Settings lists it: the name, then the source, and the region and quality where they matter, like Emma (Kokoro, UK), Daniel (Apple, UK) or Ava (Apple, US, Premium)
+- API docs: best: The display name of the voice messages get by default
+- MCP list_voices: The voices: Kokoro first, then Apple voices in the Mac's language, then the rest. display_name is how Settings lists each, like Emma (Kokoro, UK). best is the one messages get by default
 - volume must be a number from 0 to 100
 - duration must be seconds from 1 to 3600, or until_clicked
 - {field} must be true or false

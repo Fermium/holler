@@ -186,29 +186,32 @@ final class Announcer {
             ] as [String: Any],
             "version": AppIdentity.version,
         ]
-        o["voice"] = voice.map(Self.voiceJSON) ?? NSNull()
+        o["voice"] = voice.map { Self.voiceJSON($0, label: VoiceLabels.label($0, among: Self.listedVoices())) } ?? NSNull()
         return o
     }
 
-    static func voiceJSON(_ v: VoiceInfo) -> [String: Any] {
-        ["name": v.name, "id": v.id, "language": v.language, "quality": v.quality.word, "engine": v.engine]
+    static func voiceJSON(_ v: VoiceInfo, label: String) -> [String: Any] {
+        ["name": v.name, "display_name": label, "id": v.id, "language": v.language, "quality": v.quality.word, "engine": v.engine]
+    }
+
+    /// Every voice: Kokoro first, then Apple voices in the Mac's language, then the rest; each by region, then name.
+    static func listedVoices() -> [VoiceInfo] {
+        let all = Speaker.installedVoices().filter { !$0.novelty && !$0.personal }
+        let base = String(Speaker.language.prefix(2)).lowercased()
+        let mine = all.filter { $0.isKokoro || $0.language.lowercased().hasPrefix(base) }
+        let rest = all.filter { !$0.isKokoro && !$0.language.lowercased().hasPrefix(base) }
+            .sorted { ($0.language, VoiceLabels.baseName($0)) < ($1.language, VoiceLabels.baseName($1)) }
+        return VoiceLabels.sorted(mine) + rest
     }
 
     static func voicesJSON() -> [String: Any] {
-        let all = Speaker.installedVoices().filter { !$0.novelty && !$0.personal }
+        let all = listedVoices()
+        let labels = VoiceLabels.labels(all)
         let best = VoicePicker.best(all, language: Speaker.language)
-        let base = String(Speaker.language.prefix(2)).lowercased()
-        let sorted = all.sorted { a, b in
-            if (a.id == best?.id) != (b.id == best?.id) { return a.id == best?.id }
-            if a.quality != b.quality { return a.quality > b.quality }
-            let am = a.language.lowercased().hasPrefix(base), bm = b.language.lowercased().hasPrefix(base)
-            if am != bm { return am }
-            return (a.language, a.name) < (b.language, b.name)
-        }
         return [
             "language": Speaker.language,
-            "best": best?.name ?? NSNull(),
-            "voices": sorted.map(voiceJSON),
+            "best": best.map { labels[$0.id] ?? $0.name } ?? NSNull(),
+            "voices": all.map { voiceJSON($0, label: labels[$0.id] ?? $0.name) },
         ]
     }
 }

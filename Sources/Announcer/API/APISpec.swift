@@ -47,7 +47,8 @@ enum APISpec {
     ]
 
     static let voice: [Field] = [
-        Field("name", .string("Like Heart (Kokoro) or Zoe (Premium)"), required: true),
+        Field("name", .string("The voice's own name, like Heart (Kokoro) or Zoe (Premium)"), required: true),
+        Field("display_name", .string("How Settings lists it: the name, then the source, and the region and quality where they matter, like Emma (Kokoro, UK), Daniel (Apple, UK) or Ava (Apple, US, Premium)"), required: true),
         Field("id", .string("Like kokoro:af_heart, or an Apple voice identifier"), required: true),
         Field("language", .string("Like en-GB"), required: true),
         Field("quality", .string("neural is Kokoro, which ships inside the app", values: ["neural", "premium", "enhanced", "standard"]), required: true),
@@ -97,8 +98,8 @@ enum APISpec {
         ("Voice", .object(voice)),
         ("VoiceList", .object([
             Field("language", .string("The Mac's first language; voices are picked for it"), required: true),
-            Field("best", .string("The name of the best voice for that language", nullable: true), required: true),
-            Field("voices", .array(.ref("Voice"), "Best quality first"), required: true),
+            Field("best", .string("The display name of the voice messages get by default", nullable: true), required: true),
+            Field("voices", .array(.ref("Voice"), "Kokoro first, then Apple voices in the Mac's language, then the rest; each by region, then name"), required: true),
         ])),
         ("Dismissed", .object([
             Field("dismissed", .array(.string(), "Ids of the messages that went"), required: true),
@@ -116,7 +117,7 @@ enum APISpec {
         entry("GET", "/v1/status", tool: "status", tag: "Status", summary: "Get the status",
               detail: "Returns the message showing, the ones waiting, the last ones that closed and the defaults", response: .ref("Status")),
         entry("GET", "/v1/voices", tool: "list_voices", tag: "Status", summary: "List voices",
-              detail: "Returns the voices, best first: Kokoro, the neural voice inside the app, then the Apple voices installed. Apple voices speak if Kokoro can't",
+              detail: "Returns the voices: Kokoro, the neural voice inside the app, first, then the Apple voices installed, each with the display name Settings shows. Apple voices speak if Kokoro can't",
               response: .ref("VoiceList")),
         entry("DELETE", "/v1/announce/{id}", tool: "dismiss", tag: "Messages", summary: "Dismiss a message",
               detail: "Closes the message showing (current) or takes a waiting one out of the queue. The next one starts", response: .ref("Dismissed"),
