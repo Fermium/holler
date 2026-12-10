@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- __NAME__ and __BUNDLE_ID__ come from Sources/AnnouncerCore/Brand.swift; scripts/build-app.sh fills them in. -->
+    <!-- __NAME__, __SLUG__ and __BUNDLE_ID__ come from Sources/AnnouncerCore/Brand.swift; scripts/build-app.sh fills them in. -->
     <key>CFBundleIdentifier</key><string>__BUNDLE_ID__</string>
     <key>CFBundleName</key><string>__NAME__</string>
     <key>CFBundleDisplayName</key><string>__NAME__</string>
@@ -16,6 +16,9 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Fermium Ltd. All rights reserved.</string>
+    <key>SUFeedURL</key><string>https://fermium.ltd.uk/apps/__SLUG__/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>2wECgBs4XrLkdXYmbsd2fSgtiGx38Oj9LSLvUM7snCo=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>__NAME__ pauses Music and Spotify while it reads a message, then plays them again</string>
 </dict>
 </plist>

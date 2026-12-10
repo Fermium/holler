@@ -1,0 +1,17 @@
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+jobs:
+  release:
+    uses: Fermium/fermium-kit/.github/workflows/mac-release.yml@v0.4.5
+    with:
+      kit-ref: v0.4.5
+      slug: holler
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+    secrets: inherit
+    permissions:
+      contents: write

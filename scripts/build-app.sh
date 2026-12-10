@@ -24,7 +24,8 @@ ditto "$(scripts/fetch-kokoro.sh)" "$app/Contents/Resources/Kokoro"
 rm -f "$app/Contents/Resources/Kokoro/.tag"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/$name"
 ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
-sed -e "s/__NAME__/$name/g" -e "s/__BUNDLE_ID__/$bundle_id/g" Resources/Info.plist > "$app/Contents/Info.plist"
+slug="${name:l}"
+sed -e "s/__NAME__/$name/g" -e "s/__SLUG__/$slug/g" -e "s/__BUNDLE_ID__/$bundle_id/g" Resources/Info.plist > "$app/Contents/Info.plist"
 iconset="$(mktemp -d)/$name.iconset"
 $run swiftc -O -o .build/make-icon Sources/Announcer/Settings/AppIcon.swift scripts/icon/main.swift
 .build/make-icon "$iconset" >&2
