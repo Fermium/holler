@@ -392,7 +392,9 @@ struct APIPane: View {
     }
 
     @MainActor static func statusText() -> String {
-        switch APIController.shared.status {
+        // Snapshots never start the server, but show the pane as people see it while it runs.
+        if Snapshots.active { return "Listening on 127.0.0.1:\(APIController.shared.port)" }
+        return switch APIController.shared.status {
         case .off: "Off"
         case .starting: "Starting…"
         case .running(let port): "Listening on 127.0.0.1:\(port)"

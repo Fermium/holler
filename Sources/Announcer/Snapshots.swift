@@ -7,8 +7,19 @@ import SwiftUI
 /// Nothing appears on screen: the overlay draws through ImageRenderer, and the Settings windows sit far off any display.
 @MainActor
 enum Snapshots {
+    /// True while rendering snapshots.
+    static var active = false
+
     static func run(args: [String]) -> Bool {
         guard let index = args.firstIndex(of: "--snapshots") else { return false }
+        active = true
+        // Settings as a new install has them, without touching the saved ones: these sit in the
+        // volatile argument domain, which is read first and never written.
+        let fresh: [String: Any] = ["volume": 70, "showSeconds": 10.0, "flash": true, "speak": true, "pauseMedia": true,
+                                    "screens": "all", "chimeSound": "soft", "voice": "kokoro:af_heart"]
+        var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        arguments.merge(fresh) { current, _ in current }
+        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
         let dir = URL(fileURLWithPath: index + 1 < args.count ? args[index + 1] : "snapshots", isDirectory: true)
         KokoroVoice.shared.load()
         let until = Date().addingTimeInterval(60)
