@@ -113,7 +113,9 @@ struct SoundPane: View {
                 Picker("Voice", selection: $prefs.voice) {
                     Text(best.map { "Best installed, \(label($0))" } ?? "Best installed").tag(String?.none)
                     Divider()
-                    ForEach(voices.filter { $0.quality >= .enhanced }, id: \.id) { Text(label($0)).tag(Optional($0.id)) }
+                    ForEach(voices.filter(\.isKokoro), id: \.id) { Text(label($0)).tag(Optional($0.id)) }
+                    Divider()
+                    ForEach(appleVoices, id: \.id) { Text(label($0)).tag(Optional($0.id)) }
                 }
                 .disabled(!prefs.speak)
                 if !hasGoodVoice {
@@ -146,7 +148,15 @@ struct SoundPane: View {
         }
     }
 
+    /// Apple voices in the Mac's language, best first.
+    private var appleVoices: [VoiceInfo] {
+        let base = String(Speaker.language.prefix(2)).lowercased()
+        return voices.filter { !$0.isKokoro && $0.language.lowercased().hasPrefix(base) }
+            .sorted { $0.quality != $1.quality ? $0.quality > $1.quality : ($0.name, $0.language) < ($1.name, $1.language) }
+    }
+
     private func label(_ v: VoiceInfo) -> String {
+        if v.isKokoro { return v.name }
         let name = v.name.contains("(") ? v.name : "\(v.name) (\(v.quality.word.capitalized))"
         return v.quality == .standard ? v.name : name
     }
@@ -263,6 +273,10 @@ struct AboutPane: View {
             .init(name: "Sparkle", licence: "MIT", url: URL(string: "https://sparkle-project.org"), text: sparkle),
             .init(name: "Hummingbird", licence: "Apache 2.0", url: URL(string: "https://hummingbird.codes")),
             .init(name: "MCP Swift SDK", licence: "MIT", url: URL(string: "https://github.com/modelcontextprotocol/swift-sdk")),
+            .init(name: "Kokoro-82M", licence: "Apache 2.0", url: URL(string: "https://huggingface.co/hexgrad/Kokoro-82M")),
+            .init(name: "kokoro-coreml", licence: "Apache 2.0", url: URL(string: "https://github.com/Jud/kokoro-coreml")),
+            .init(name: "swift-bart-g2p", licence: "Apache 2.0", url: URL(string: "https://github.com/Jud/swift-bart-g2p")),
+            .init(name: "MisakiSwift", licence: "Apache 2.0", url: URL(string: "https://github.com/mlalma/MisakiSwift")),
         ])
     }
 }

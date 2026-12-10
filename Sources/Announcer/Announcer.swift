@@ -169,7 +169,7 @@ final class Announcer {
 
     func status() -> [String: Any] {
         let prefs = Preferences.shared
-        let voice = Speaker.voice(for: prefs.voice).map(Speaker.info)
+        let voice = Speaker.resolve(prefs.voice)
         var o: [String: Any] = [
             "state": queue.current == nil ? "idle" : "showing",
             "current": queue.current.map { json($0, state: "showing") } ?? NSNull(),
@@ -185,8 +185,12 @@ final class Announcer {
             ] as [String: Any],
             "version": AppIdentity.version,
         ]
-        o["voice"] = voice.map { ["name": $0.name, "id": $0.id, "language": $0.language, "quality": $0.quality.word] } ?? NSNull()
+        o["voice"] = voice.map(Self.voiceJSON) ?? NSNull()
         return o
+    }
+
+    static func voiceJSON(_ v: VoiceInfo) -> [String: Any] {
+        ["name": v.name, "id": v.id, "language": v.language, "quality": v.quality.word, "engine": v.engine]
     }
 
     static func voicesJSON() -> [String: Any] {
@@ -194,6 +198,7 @@ final class Announcer {
         let best = VoicePicker.best(all, language: Speaker.language)
         let base = String(Speaker.language.prefix(2)).lowercased()
         let sorted = all.sorted { a, b in
+            if (a.id == best?.id) != (b.id == best?.id) { return a.id == best?.id }
             if a.quality != b.quality { return a.quality > b.quality }
             let am = a.language.lowercased().hasPrefix(base), bm = b.language.lowercased().hasPrefix(base)
             if am != bm { return am }
@@ -202,7 +207,7 @@ final class Announcer {
         return [
             "language": Speaker.language,
             "best": best?.name ?? NSNull(),
-            "voices": sorted.map { ["name": $0.name, "id": $0.id, "language": $0.language, "quality": $0.quality.word] },
+            "voices": sorted.map(voiceJSON),
         ]
     }
 }

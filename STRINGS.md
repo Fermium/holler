@@ -40,8 +40,8 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 - Pause music and videos
 - The volume goes up to this while a message plays, then comes back
 - Read messages aloud
-- Voice: Best installed · Best installed, {voice} · {voice} (Premium) · {voice} (Enhanced)
-- No premium voice installed
+- Voice: Best installed · Best installed, {voice} · {Kokoro voice} (Kokoro), like Heart (Kokoro) or Emma (Kokoro) · {Apple voice} (Premium) · {Apple voice} (Enhanced) · {Apple voice}
+- No premium voice installed (shown only when Kokoro can't load and no premium or enhanced Apple voice is installed)
 - Download one in Spoken Content, under System Voice, Manage Voices
 - Open Spoken Content settings (icon button tooltip)
 - Agents can pick another voice for a message
@@ -66,6 +66,7 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 ## Settings, About (FermiumUI AboutView)
 - Tab: About
 - Loud messages from your agents
+- Licence list adds Kokoro-82M, kokoro-coreml, swift-bart-g2p and MisakiSwift, each Apache 2.0
 - Version {version} ({build}), Check for updates automatically, Install updates automatically, Check for Updates…, © 2026 Fermium Ltd, Company number 12425065, Licence, Done, Built with these open source packages (from fermium-kit)
 
 ## System prompt (Info.plist)
@@ -76,6 +77,9 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 - title must be a string · title is longer than 120 characters
 - voice must be a string, like a name from GET /v1/voices
 - No voice called {voice} is installed; GET /v1/voices lists them
+- API docs and MCP: voice field: A Kokoro or Apple voice from GET /v1/voices, by id (kokoro:bf_emma, or just bf_emma) or name (Emma). Default: the voice in Settings, else Kokoro Heart
+- API docs: Returns the voices, best first: Kokoro, the neural voice inside the app, then the Apple voices installed. Apple voices speak if Kokoro can't
+- Voice quality: neural is Kokoro, which ships inside the app
 - volume must be a number from 0 to 100
 - duration must be seconds from 1 to 3600, or until_clicked
 - {field} must be true or false

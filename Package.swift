@@ -9,6 +9,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/Fermium/fermium-kit", .upToNextMinor(from: "0.4.5")),
         .package(url: "https://github.com/Fermium/fermium-api", .upToNextMinor(from: "0.1.3")),
+        // Kokoro-82M on Core ML, Apache 2.0. The models ship inside the app; see scripts/fetch-kokoro.sh.
+        .package(url: "https://github.com/Jud/kokoro-coreml", exact: "0.8.0"),
     ],
     targets: [
         // Requests, the queue, voice ranking and type sizes. Foundation only, so it tests without a window.
@@ -22,6 +24,7 @@ let package = Package(
                 .product(name: "FermiumAPI", package: "fermium-api"),
                 .product(name: "FermiumUI", package: "fermium-kit"),
                 .product(name: "FermiumUpdates", package: "fermium-kit"),
+                .product(name: "KokoroCoreML", package: "kokoro-coreml"),
             ]
         ),
         .testTarget(name: "AnnouncerCoreTests", dependencies: ["AnnouncerCore"]),

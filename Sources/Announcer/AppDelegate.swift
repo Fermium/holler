@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         announcer.onChange = { [weak self] in self?.updateIcon() }
         api.apply()
+        KokoroVoice.shared.load()
         _ = Services.updater
     }
 

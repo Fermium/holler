@@ -2,7 +2,8 @@ import AnnouncerCore
 import AVFoundation
 import Foundation
 
-/// Speaks messages with the best Apple voice installed, or the one Settings or the request names.
+/// Speaks messages with Kokoro, the neural voice inside the app, or an Apple voice: the one Settings or the
+/// request names, else the best one. Apple's voices take over if Kokoro can't load or fails.
 @MainActor
 final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = Speaker()
@@ -19,7 +20,12 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     /// The language voices are picked for: the first preferred language, like en-GB.
     static var language: String { Locale.preferredLanguages.first ?? "en-US" }
 
+    /// Kokoro's voices first, then Apple's.
     static func installedVoices() -> [VoiceInfo] {
+        KokoroVoice.shared.voices + appleVoices()
+    }
+
+    static func appleVoices() -> [VoiceInfo] {
         AVSpeechSynthesisVoice.speechVoices().map(info)
     }
 
@@ -36,17 +42,33 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     static func bestVoice() -> VoiceInfo? { VoicePicker.best(installedVoices(), language: language) }
 
     /// The voice for a name or id from a request or Settings; the best installed one when it's nil or gone.
-    static func voice(for query: String?) -> AVSpeechSynthesisVoice? {
+    static func resolve(_ query: String?) -> VoiceInfo? {
         let all = installedVoices()
-        let chosen = query.flatMap { VoicePicker.match($0, in: all) } ?? VoicePicker.best(all, language: language)
-        return chosen.flatMap { AVSpeechSynthesisVoice(identifier: $0.id) }
+        return query.flatMap { VoicePicker.match($0, in: all) } ?? VoicePicker.best(all, language: language)
     }
 
     /// Speaks and returns when done or stopped.
     func speak(_ text: String, voice: String?) async {
         stop()
+        let chosen = Self.resolve(voice)
+        if let chosen, chosen.isKokoro {
+            do {
+                try await KokoroVoice.shared.speak(text, voice: String(chosen.id.dropFirst(VoiceInfo.kokoroPrefix.count)))
+                return
+            } catch is CancellationError {
+                return
+            } catch {
+                Log.error(.audio, "Kokoro failed, using an Apple voice: \(error)")
+            }
+        }
+        let apple = chosen.flatMap { $0.isKokoro ? nil : AVSpeechSynthesisVoice(identifier: $0.id) }
+            ?? VoicePicker.best(Self.appleVoices(), language: Self.language).flatMap { AVSpeechSynthesisVoice(identifier: $0.id) }
+        await speakApple(text, voice: apple)
+    }
+
+    private func speakApple(_ text: String, voice: AVSpeechSynthesisVoice?) async {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = Self.voice(for: voice)
+        utterance.voice = voice
         utterance.prefersAssistiveTechnologySettings = false
         utterance.volume = 1
         utterance.preUtteranceDelay = 0.05
@@ -57,9 +79,8 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         }
     }
 
-    var isSpeaking: Bool { synth.isSpeaking }
-
     func stop() {
+        KokoroVoice.shared.stop()
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
         resume()
     }

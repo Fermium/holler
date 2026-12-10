@@ -8,7 +8,7 @@ enum MCPTools {
     static var instructions: String {
         """
         \(Brand.name) gets a person's attention when you need it, even from across the room. \
-        announce plays a chime, raises the volume, reads the message aloud with the Mac's best voice and shows it in big type over the screen. \
+        announce plays a chime, raises the volume, reads the message aloud with Kokoro, a neural voice on the Mac, and shows it in big type over the screen. \
         Music and videos pause while it plays and resume afterwards. \
         Messages queue and play one after another. \
         Use it for things a person must see now: a long task finished, a question that blocks you, a failure. \
@@ -74,7 +74,7 @@ enum MCPTools {
                            "description": "What to say and show. Short and plain reads best"]),
                  ("title", ["type": "string", "maxLength": .number(Double(Announcement.maxTitle)),
                             "description": "A short line above the message, like your name or the project"]),
-                 ("voice", ["type": "string", "description": "A voice name or id from list_voices. Default: the voice in Settings, else the best one installed"]),
+                 ("voice", ["type": "string", "description": "A Kokoro or Apple voice from list_voices, by id (kokoro:bf_emma or bf_emma) or name (Emma). Default: the voice in Settings, else Kokoro Heart"]),
                  ("volume", ["type": "integer", "minimum": 0, "maximum": 100,
                              "description": "Output volume while it plays, 0 to 100. Raised to this if lower, put back afterwards. Default 70"]),
                  ("duration", ["type": ["number", "string"],

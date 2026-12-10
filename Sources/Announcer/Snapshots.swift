@@ -10,6 +10,7 @@ enum Snapshots {
     static func run(args: [String]) -> Bool {
         guard let index = args.firstIndex(of: "--snapshots") else { return false }
         let dir = URL(fileURLWithPath: index + 1 < args.count ? args[index + 1] : "snapshots", isDirectory: true)
+        KokoroVoice.shared.load()
         let surfaces = Services.panes.enumerated().map { i, pane in
             Snapshotter.Surface(name: "settings-\(pane.title.lowercased())") { settingsWindow(selecting: i) }
         }

@@ -18,6 +18,10 @@ app="build/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$bin/Announcer" "$app/Contents/MacOS/$name"
+# SwiftPM resource bundles (the Kokoro phonemizer's lexicon and G2P weights) and the Kokoro models.
+for b in "$bin"/*.bundle(N); do ditto "$b" "$app/Contents/Resources/${b:t}"; done
+ditto "$(scripts/fetch-kokoro.sh)" "$app/Contents/Resources/Kokoro"
+rm -f "$app/Contents/Resources/Kokoro/.tag"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/$name"
 ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 sed -e "s/__NAME__/$name/g" -e "s/__BUNDLE_ID__/$bundle_id/g" Resources/Info.plist > "$app/Contents/Info.plist"

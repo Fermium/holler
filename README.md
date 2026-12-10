@@ -39,3 +39,7 @@ the app bundle, and a test fails if the name shows up anywhere else in Sources.
 - Browsers and video players: CoreAudio shows which apps are sending sound; if one is, Holler sends the system Now Playing pause, and play afterwards.
 - The volume goes up to the level in Settings (70% by default), never down, and comes back afterwards unless someone changed it meanwhile. Muted output is unmuted for the message.
 - The chime is two bell notes drawn in code (`Audio/Chime.swift`).
+- The voice is Kokoro-82M on Core ML (Apache 2.0), inside the app: `scripts/fetch-kokoro.sh` downloads the pinned models
+  (checked by SHA-256) and the build copies them, English voices only, into `Contents/Resources/Kokoro`. Heart is the default.
+  Apple voices stay selectable and take over if Kokoro can't load.
+- `open -n -W build/Holler.app --args --kokoro-sample out.wav [voice]` times Kokoro and writes a sample without playing it.

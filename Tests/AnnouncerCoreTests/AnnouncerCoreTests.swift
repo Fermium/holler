@@ -142,3 +142,27 @@ import Testing
         #expect(TypeScale.cardWidth(screenWidth: 1512) == 1179)
     }
 }
+
+@Suite struct KokoroVoiceTests {
+    let apple = VoiceInfo(id: "com.apple.voice.premium.en-GB.Serena", name: "Serena (Premium)", language: "en-GB", quality: .premium)
+
+    @Test func namesAndRegions() {
+        #expect(VoiceInfo.kokoro("af_heart") == VoiceInfo(id: "kokoro:af_heart", name: "Heart (Kokoro)", language: "en-US", quality: .neural))
+        #expect(VoiceInfo.kokoro("bm_george")?.language == "en-GB")
+        #expect(VoiceInfo.kokoro("jf_alpha") == nil, "the phonemizer is English only")
+    }
+
+    @Test func kokoroHeartIsTheDefaultWhenPresent() {
+        let voices = ["bf_emma", "af_heart", "am_adam"].compactMap(VoiceInfo.kokoro) + [apple]
+        #expect(VoicePicker.best(voices, language: "en-GB")?.id == "kokoro:af_heart")
+        #expect(VoicePicker.best([apple], language: "en-GB")?.id == apple.id, "Apple when Kokoro is missing")
+    }
+
+    @Test func requestsFindKokoroByIdOrName() {
+        let voices = ["bf_emma", "af_heart"].compactMap(VoiceInfo.kokoro) + [apple]
+        #expect(VoicePicker.match("bf_emma", in: voices)?.id == "kokoro:bf_emma")
+        #expect(VoicePicker.match("kokoro:af_heart", in: voices)?.id == "kokoro:af_heart")
+        #expect(VoicePicker.match("Emma", in: voices)?.id == "kokoro:bf_emma")
+        #expect(VoicePicker.match("Serena", in: voices)?.id == apple.id)
+    }
+}

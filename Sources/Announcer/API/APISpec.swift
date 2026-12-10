@@ -46,10 +46,11 @@ enum APISpec {
     ]
 
     static let voice: [Field] = [
-        Field("name", .string("Like Zoe (Premium)"), required: true),
-        Field("id", .string("The voice identifier"), required: true),
+        Field("name", .string("Like Heart (Kokoro) or Zoe (Premium)"), required: true),
+        Field("id", .string("Like kokoro:af_heart, or an Apple voice identifier"), required: true),
         Field("language", .string("Like en-GB"), required: true),
-        Field("quality", .string(values: ["premium", "enhanced", "standard"]), required: true),
+        Field("quality", .string("neural is Kokoro, which ships inside the app", values: ["neural", "premium", "enhanced", "standard"]), required: true),
+        Field("engine", .string(values: ["kokoro", "apple"]), required: true),
     ]
 
     static let components: [(String, Schema)] = [
@@ -69,7 +70,7 @@ enum APISpec {
         ("Announce", .object([
             Field("text", .string("What to say and show, up to \(Announcement.maxText) characters"), required: true),
             Field("title", .string("A short line above the message, like the agent or project name, up to \(Announcement.maxTitle) characters")),
-            Field("voice", .string("A voice name or id from GET /v1/voices, like Zoe. Default: the voice in Settings, else the best one installed")),
+            Field("voice", .string("A Kokoro or Apple voice from GET /v1/voices, by id (kokoro:bf_emma, or just bf_emma) or name (Emma). Default: the voice in Settings, else Kokoro Heart")),
             Field("volume", .integer("Output volume while it plays, 0 to 100. The volume goes up to this if it's lower and comes back afterwards. Default from Settings (70)", min: 0, max: 100)),
             Field("duration", .secondsOrWord("Seconds the overlay stays, 1 to 3600, or until_clicked. It stays at least until the voice finishes. Default from Settings (10)", word: "until_clicked")),
         ] + flags, "Only text is required")),
@@ -114,7 +115,7 @@ enum APISpec {
         entry("GET", "/v1/status", tool: "status", tag: "Status", summary: "Get the status",
               detail: "Returns the message showing, the ones waiting, the last ones that closed and the defaults", response: .ref("Status")),
         entry("GET", "/v1/voices", tool: "list_voices", tag: "Status", summary: "List voices",
-              detail: "Returns the installed voices, best first. Premium and enhanced voices sound far better; download them in System Settings > Accessibility > Spoken Content > System Voice > Manage Voices",
+              detail: "Returns the voices, best first: Kokoro, the neural voice inside the app, then the Apple voices installed. Apple voices speak if Kokoro can't",
               response: .ref("VoiceList")),
         entry("DELETE", "/v1/announce/{id}", tool: "dismiss", tag: "Messages", summary: "Dismiss a message",
               detail: "Closes the message showing (current) or takes a waiting one out of the queue. The next one starts", response: .ref("Dismissed"),
