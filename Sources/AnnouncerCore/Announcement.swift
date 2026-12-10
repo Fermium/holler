@@ -31,6 +31,8 @@ public struct Announcement: Sendable, Equatable, Identifiable {
     public var showFor: ShowFor?
     public var flash: Bool?
     public var chime: Bool?
+    /// A chime id or name, when the request named one.
+    public var chimeSound: String?
     public var speak: Bool?
     public var screens: ScreenChoice?
     public var createdAt: Date
@@ -53,7 +55,8 @@ public struct Announcement: Sendable, Equatable, Identifiable {
     /// The request with every default filled in.
     public func resolved(_ d: AnnouncementDefaults) -> Resolved {
         Resolved(id: id, text: text, title: title, voice: voice ?? d.voice, volume: volume ?? d.volume, showFor: showFor ?? d.showFor,
-                 flash: flash ?? d.flash, chime: chime ?? d.chime, speak: speak ?? d.speak, screens: screens ?? d.screens)
+                 flash: flash ?? d.flash, chime: chime ?? d.chime, chimeSound: chimeSound ?? d.chimeSound,
+                 speak: speak ?? d.speak, screens: screens ?? d.screens)
     }
 
     public struct Resolved: Sendable, Equatable {
@@ -65,6 +68,8 @@ public struct Announcement: Sendable, Equatable, Identifiable {
         public var showFor: ShowFor
         public var flash: Bool
         public var chime: Bool
+        /// The chime to play when chime is true.
+        public var chimeSound: String
         public var speak: Bool
         public var screens: ScreenChoice
     }
@@ -76,12 +81,14 @@ public struct AnnouncementDefaults: Sendable, Equatable {
     public var showFor: ShowFor
     public var flash: Bool
     public var chime: Bool
+    public var chimeSound: String
     public var speak: Bool
     public var voice: String?
     public var screens: ScreenChoice
 
     public init(volume: Int = 70, showFor: ShowFor = .seconds(10), flash: Bool = true, chime: Bool = true, speak: Bool = true, voice: String? = nil,
-                screens: ScreenChoice = .all) {
+                screens: ScreenChoice = .all, chimeSound: String = ChimeCatalog.defaultID) {
+        self.chimeSound = chimeSound
         self.screens = screens
         self.volume = volume
         self.showFor = showFor
@@ -142,7 +149,21 @@ public enum AnnouncementParser {
             a.showFor = try duration(raw)
         }
         a.flash = try bool(values, "flash")
-        a.chime = try bool(values, "chime")
+        if let raw = values["chime"] as? String, (try? bool(["chime": raw], "chime")) == nil {
+            let word = raw.trimmingCharacters(in: .whitespaces)
+            guard !word.isEmpty else { throw .bad("bad_chime", "chime must be a chime from GET /v1/chimes, none, true or false") }
+            if word.lowercased() == ChimeCatalog.none.id {
+                a.chime = false
+            } else {
+                a.chime = true
+                a.chimeSound = word
+            }
+        } else if values["chime"] != nil {
+            guard let on = try? bool(values, "chime") else {
+                throw .bad("bad_chime", "chime must be a chime from GET /v1/chimes, none, true or false")
+            }
+            a.chime = on
+        }
         a.speak = try bool(values, "speak")
         if let raw = values["screens"] {
             guard let word = raw as? String, let choice = ScreenChoice(word: word) else {

@@ -24,7 +24,7 @@ enum APISpec {
 
     static let flags: [Field] = [
         Field("flash", .boolean("Flash the overlay three times to catch the eye. Default from Settings (on)")),
-        Field("chime", .boolean("Play the chime first. Default from Settings (on)")),
+        Field("chime", .string("The chime to play first: an id or name from GET /v1/chimes, like bell or Glass, or none. true plays the chime in Settings and false plays none. Default from Settings (Soft)")),
         Field("speak", .boolean("Read the message aloud. Default from Settings (on)")),
         Field("screens", .string("Where it shows: all (every screen at once), pointer (the screen with the pointer) or main (the screen with the menu bar). Default from Settings (all)", values: ["all", "pointer", "main"])),
     ]
@@ -90,7 +90,7 @@ enum APISpec {
             Field("volume", .integer(min: 0, max: 100), required: true),
             Field("duration", .secondsOrWord(word: "until_clicked"), required: true),
             Field("flash", .boolean(), required: true),
-            Field("chime", .boolean(), required: true),
+            Field("chime", .string("The chime id, or none"), required: true),
             Field("speak", .boolean(), required: true),
             Field("screens", .string("Where the overlay shows: every screen, the screen with the pointer, or the main screen", values: ["all", "pointer", "main"]), required: true),
             Field("pause_media", .boolean("Music and videos pause while messages play"), required: true),
@@ -100,6 +100,16 @@ enum APISpec {
             Field("language", .string("The Mac's first language; voices are picked for it"), required: true),
             Field("best", .string("The display name of the voice messages get by default", nullable: true), required: true),
             Field("voices", .array(.ref("Voice"), "Kokoro first, then Apple voices in the Mac's language, then the rest; each by region, then name"), required: true),
+        ])),
+        ("Chime", .object([
+            Field("id", .string("Like soft, bell or macos:glass"), required: true),
+            Field("name", .string("Like Bell or Glass"), required: true),
+            Field("display_name", .string("How Settings lists it: ours plainly, macOS sounds as Glass (macOS)"), required: true),
+            Field("source", .string("none, ours, or a macOS alert sound read from /System/Library/Sounds", values: ["none", "original", "macos"]), required: true),
+        ])),
+        ("ChimeList", .object([
+            Field("default", .string("The chime messages get when they don't name one"), required: true),
+            Field("chimes", .array(.ref("Chime"), "None, then ours, then the macOS alert sounds"), required: true),
         ])),
         ("Dismissed", .object([
             Field("dismissed", .array(.string(), "Ids of the messages that went"), required: true),
@@ -119,6 +129,8 @@ enum APISpec {
         entry("GET", "/v1/voices", tool: "list_voices", tag: "Status", summary: "List voices",
               detail: "Returns the voices: Kokoro, the neural voice inside the app, first, then the Apple voices installed, each with the display name Settings shows. Apple voices speak if Kokoro can't",
               response: .ref("VoiceList")),
+        entry("GET", "/v1/chimes", tool: "list_chimes", tag: "Status", summary: "List chimes",
+              detail: "Returns the chimes a message can start with: none, the ones the app makes, and the macOS alert sounds on this Mac", response: .ref("ChimeList")),
         entry("DELETE", "/v1/announce/{id}", tool: "dismiss", tag: "Messages", summary: "Dismiss a message",
               detail: "Closes the message showing (current) or takes a waiting one out of the queue. The next one starts", response: .ref("Dismissed"),
               errors: [404]),

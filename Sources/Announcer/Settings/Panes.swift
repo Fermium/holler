@@ -100,10 +100,14 @@ struct SoundPane: View {
                             .frame(width: 40, alignment: .trailing)
                     }
                 }
-                Toggle("Chime first", isOn: $prefs.chime)
                 Toggle("Pause music and videos", isOn: $prefs.pauseMedia)
             } footer: {
                 Footnote("The volume goes up to this while a message plays, then comes back")
+            }
+            Section {
+                ChimeList(selection: $prefs.chimeSound)
+            } header: {
+                Text("Chime")
             }
             Section {
                 LabeledContent("Send a test message") {
@@ -116,6 +120,72 @@ struct SoundPane: View {
         .formStyle(.grouped)
         .frame(width: 500)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The chimes: None, ours, then the macOS alert sounds, each with a preview button. A click on a row picks it;
+/// the button plays it without picking it, with no music pause, volume change or overlay.
+struct ChimeList: View {
+    @Binding var selection: String
+    @State private var chimes = Chime.all()
+    @State private var playing: String?
+
+    var body: some View {
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(chimes, id: \.id) { c in
+                        row(c)
+                        if c.id == ChimeCatalog.none.id || c.id == ChimeCatalog.originals.last?.id {
+                            Divider().padding(.vertical, 4)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .frame(height: 252)
+            .onAppear { scroller.scrollTo(selection, anchor: .center) }
+        }
+        .onDisappear { if playing != nil { Chime.stop() } }
+    }
+
+    private func row(_ c: ChimeInfo) -> some View {
+        let selected = c.id == selection
+        let isPlaying = playing == c.id
+        return HStack(spacing: 8) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+                .opacity(selected ? 1 : 0)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            Text(c.displayName).lineLimit(1)
+            Spacer(minLength: 8)
+            if c.source != .none {
+                IconButton(symbol: isPlaying ? "stop.fill" : "play.fill", label: isPlaying ? "Stop" : "Preview") { toggle(c) }
+            }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 28)
+        .contentShape(Rectangle())
+        .onTapGesture { selection = c.id }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .id(c.id)
+    }
+
+    private func toggle(_ c: ChimeInfo) {
+        if playing == c.id {
+            Chime.stop()
+            playing = nil
+            return
+        }
+        guard Announcer.shared.queue.current == nil else { return }
+        playing = c.id
+        Task {
+            await Chime.play(c.id)
+            if playing == c.id { playing = nil }
+        }
     }
 }
 

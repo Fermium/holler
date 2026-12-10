@@ -26,6 +26,9 @@ final class Announcer {
 
     @discardableResult
     func announce(_ a: Announcement) throws(AnnounceError) -> (Announcement, position: Int) {
+        if let chime = a.chimeSound, Chime.find(chime) == nil {
+            throw .bad("unknown_chime", "No chime called \(chime); GET /v1/chimes lists them")
+        }
         if let voice = a.voice, VoicePicker.match(voice, in: Speaker.installedVoices()) == nil {
             throw .bad("unknown_voice", "No voice called \(voice) is installed; GET /v1/voices lists them")
         }
@@ -111,7 +114,7 @@ final class Announcer {
 
             let progress = SoundProgress()
             let sound = Task { @MainActor in
-                if a.chime { await Chime.play() }
+                if a.chime { await Chime.play(a.chimeSound) }
                 if a.speak, self.closeReason == nil { await Speaker.shared.speak(a.text, voice: a.voice) }
                 progress.done = true
             }
@@ -158,7 +161,7 @@ final class Announcer {
         if let v = a.volume { o["volume"] = v }
         if let d = a.showFor { o["duration"] = d.json }
         if let v = a.flash { o["flash"] = v }
-        if let v = a.chime { o["chime"] = v }
+        if let v = a.chimeSound { o["chime"] = v } else if let v = a.chime { o["chime"] = v }
         if let v = a.speak { o["speak"] = v }
         if let v = a.screens { o["screens"] = v.rawValue }
         if state == "showing", let started = queue.currentStartedAt {
@@ -181,7 +184,7 @@ final class Announcer {
                 return j
             },
             "defaults": [
-                "volume": prefs.volume, "duration": prefs.showFor.json, "flash": prefs.flash, "chime": prefs.chime, "speak": prefs.speak,
+                "volume": prefs.volume, "duration": prefs.showFor.json, "flash": prefs.flash, "chime": prefs.chimeSound, "speak": prefs.speak,
                 "screens": prefs.screens.rawValue, "pause_media": prefs.pauseMedia,
             ] as [String: Any],
             "version": AppIdentity.version,
@@ -202,6 +205,12 @@ final class Announcer {
         let rest = all.filter { !$0.isKokoro && !$0.language.lowercased().hasPrefix(base) }
             .sorted { ($0.language, VoiceLabels.baseName($0)) < ($1.language, VoiceLabels.baseName($1)) }
         return VoiceLabels.sorted(mine) + rest
+    }
+
+    static func chimesJSON() -> [String: Any] {
+        let all = Chime.all()
+        let current = Chime.find(Preferences.shared.chimeSound) ?? ChimeCatalog.none
+        return ["default": current.id, "chimes": all.map(Chime.json)]
     }
 
     static func voicesJSON() -> [String: Any] {

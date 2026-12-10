@@ -273,3 +273,53 @@ import Testing
         #expect(VoicePicker.match("Eddy (Apple, US)", in: voices)?.id == "com.apple.eloquence.en-US.Eddy")
     }
 }
+
+@Suite struct ChimeTests {
+    let files = ["Glass.aiff", "Basso.aiff", "Ping.aiff", "README.txt"]
+
+    @Test func catalogOrderAndLabels() {
+        let all = ChimeCatalog.all(systemFiles: files)
+        #expect(all.map(\.displayName) == ["None", "Soft", "Bell", "Triple", "Gong", "Rise", "Basso (macOS)", "Glass (macOS)", "Ping (macOS)"])
+        #expect(all.first { $0.name == "Glass" }?.id == "macos:glass")
+        #expect(ChimeCatalog.defaultID == "soft")
+    }
+
+    @Test func matching() {
+        let all = ChimeCatalog.all(systemFiles: files)
+        #expect(ChimeCatalog.match("bell", in: all)?.id == "bell")
+        #expect(ChimeCatalog.match("Glass", in: all)?.id == "macos:glass")
+        #expect(ChimeCatalog.match("glass (macos)", in: all)?.id == "macos:glass")
+        #expect(ChimeCatalog.match("macos:basso", in: all)?.id == "macos:basso")
+        #expect(ChimeCatalog.match("Trumpet", in: all) == nil)
+    }
+
+    @Test func requests() throws {
+        let d = AnnouncementDefaults()
+        #expect(try AnnouncementParser.parse(["text": "x"]).resolved(d).chimeSound == "soft")
+        let bell = try AnnouncementParser.parse(["text": "x", "chime": "bell"]).resolved(d)
+        #expect(bell.chime && bell.chimeSound == "bell")
+        #expect(try AnnouncementParser.parse(["text": "x", "chime": "none"]).resolved(d).chime == false)
+        #expect(try AnnouncementParser.parse(["text": "x", "chime": false]).resolved(d).chime == false)
+        #expect(try AnnouncementParser.parse(["text": "x", "chime": "true"]).resolved(d).chime == true)
+        #expect(throws: AnnounceError.self) { try AnnouncementParser.parse(["text": "x", "chime": 3]) }
+    }
+
+    /// Rendered and measured, never played: each is short, never clips, and they differ in pitch and rhythm.
+    @Test func originalsSoundDifferent() throws {
+        var m: [String: ChimeSynth.Measure] = [:]
+        for c in ChimeCatalog.originals {
+            let s = try #require(ChimeSynth.render(c.id))
+            let x = ChimeSynth.measure(s)
+            #expect(x.seconds > 0.3 && x.seconds < 2.5, "\(c.id) length")
+            #expect(x.peak <= 0.71 && x.peak > 0.5, "\(c.id) peak")
+            #expect(abs(s.last ?? 1) < 0.01, "\(c.id) ends in silence")
+            m[c.id] = x
+        }
+        #expect(m["triple"]!.onsets == 3)
+        #expect(m["soft"]!.pitch > 500 && m["soft"]!.pitch < 800, "the soft one starts on E5")
+        #expect(m["bell"]!.onsets == 1)
+        #expect(m["gong"]!.pitch < 300, "the gong is low")
+        #expect(m["bell"]!.pitch > 900, "the bell is bright")
+        #expect(m["gong"]!.seconds > m["triple"]!.seconds)
+    }
+}

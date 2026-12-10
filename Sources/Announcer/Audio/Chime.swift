@@ -1,55 +1,48 @@
+import AnnouncerCore
 import AVFoundation
 import Foundation
 
-/// The chime before each message: two soft bell notes rising a fourth, E5 then A5, about a second long.
-/// Drawn from sine partials here in code, so the sound is our own and ships inside the binary.
+/// Plays chimes: ours, rendered once from ChimeSynth and kept as WAV bytes in memory, or a macOS alert sound,
+/// read from /System/Library/Sounds when it plays and never copied into the app.
 @MainActor
 enum Chime {
-    static let sampleRate = 44_100.0
+    static let systemFolder = URL(fileURLWithPath: "/System/Library/Sounds", isDirectory: true)
 
-    /// 16-bit mono WAV bytes.
-    static let wav: Data = {
-        let notes: [(start: Double, freq: Double, gain: Double)] = [(0, 659.26, 0.55), (0.17, 880.0, 0.62)]
-        // Bell-like partials: the fundamental, a soft octave, and a faint inharmonic shimmer.
-        let partials: [(ratio: Double, gain: Double, decay: Double)] = [(1, 1, 0.42), (2, 0.22, 0.22), (2.76, 0.06, 0.12)]
-        let length = 1.15
-        let count = Int(length * sampleRate)
-        var samples = [Double](repeating: 0, count: count)
-        for note in notes {
-            let first = Int(note.start * sampleRate)
-            for i in first..<count {
-                let t = Double(i - first) / sampleRate
-                let attack = min(1, t / 0.006)
-                var v = 0.0
-                for p in partials {
-                    v += p.gain * exp(-t / p.decay) * sin(2 * .pi * note.freq * p.ratio * t)
-                }
-                samples[i] += note.gain * attack * v
-            }
+    /// Every chime on this Mac: None, ours, then the macOS alert sounds.
+    static func all() -> [ChimeInfo] {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: systemFolder.path)) ?? []
+        return ChimeCatalog.all(systemFiles: files)
+    }
+
+    static func find(_ query: String) -> ChimeInfo? { ChimeCatalog.match(query, in: all()) }
+
+    private static var rendered: [String: Data] = [:]
+
+    private static func data(_ chime: ChimeInfo) -> Data? {
+        switch chime.source {
+        case .none:
+            return nil
+        case .original:
+            if let d = rendered[chime.id] { return d }
+            guard let samples = ChimeSynth.render(chime.id) else { return nil }
+            let d = ChimeSynth.wav(samples)
+            rendered[chime.id] = d
+            return d
+        case .macos:
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: systemFolder.path)) ?? []
+            guard let file = files.first(where: { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent == chime.name }) else { return nil }
+            return try? Data(contentsOf: systemFolder.appendingPathComponent(file))
         }
-        // Fade the tail so it ends in silence, then leave headroom.
-        let fade = Int(0.12 * sampleRate)
-        for i in 0..<fade { samples[count - 1 - i] *= Double(i) / Double(fade) }
-        let peak = samples.map(abs).max() ?? 1
-        let pcm = samples.map { Int16(($0 / peak) * 0.7 * Double(Int16.max)) }
-
-        var data = Data()
-        func put<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }
-        let bytes = UInt32(pcm.count * 2)
-        data.append(contentsOf: Array("RIFF".utf8)); put(UInt32(36) + bytes)
-        data.append(contentsOf: Array("WAVE".utf8))
-        data.append(contentsOf: Array("fmt ".utf8)); put(UInt32(16)); put(UInt16(1)); put(UInt16(1))
-        put(UInt32(sampleRate)); put(UInt32(sampleRate * 2)); put(UInt16(2)); put(UInt16(16))
-        data.append(contentsOf: Array("data".utf8)); put(bytes)
-        for s in pcm { put(s) }
-        return data
-    }()
+    }
 
     private static var player: AVAudioPlayer?
 
-    /// Plays the chime and returns once it has finished, or at once if it can't play.
-    static func play() async {
-        guard let p = try? AVAudioPlayer(data: wav) else { return }
+    /// Plays a chime by id or name and returns once it has finished, or at once if it can't play.
+    /// An unknown one plays the default, so a removed macOS sound never leaves a message silent.
+    static func play(_ id: String = ChimeCatalog.defaultID) async {
+        let chime = find(id) ?? find(ChimeCatalog.defaultID)!
+        stop()
+        guard let d = data(chime), let p = try? AVAudioPlayer(data: d) else { return }
         player = p
         p.prepareToPlay()
         guard p.play() else { return }
@@ -57,8 +50,14 @@ enum Chime {
         if player === p { player = nil }
     }
 
+    static var isPlaying: Bool { player?.isPlaying ?? false }
+
     static func stop() {
         player?.stop()
         player = nil
+    }
+
+    static func json(_ c: ChimeInfo) -> [String: Any] {
+        ["id": c.id, "name": c.name, "display_name": c.displayName, "source": c.source.rawValue]
     }
 }

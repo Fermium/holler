@@ -26,7 +26,8 @@ the app bundle, and a test fails if the name shows up anywhere else in Sources.
 |---|---|---|---|
 | POST | /v1/announce | announce | Queue a message: text, plus optional title, voice, volume, duration (seconds or until_clicked), flash, chime, speak |
 | GET | /v1/status | status | Showing, waiting, recent, default voice and defaults |
-| GET | /v1/voices | list_voices | Installed voices, best first |
+| GET | /v1/voices | list_voices | Voices, with display names |
+| GET | /v1/chimes | list_chimes | Chimes: none, ours, macOS alert sounds |
 | DELETE | /v1/announce/{id} | dismiss | Close the one showing (`current`) or drop a waiting one |
 | DELETE | /v1/announce | clear_queue | Close the one showing and drop the rest |
 | GET | /v1/health | | Version, switches, port |
@@ -38,7 +39,7 @@ the app bundle, and a test fails if the name shows up anywhere else in Sources.
 - Music and Spotify are asked over Apple Events whether they're playing (macOS asks once for each), and only paused and resumed if they were.
 - Browsers and video players: CoreAudio shows which apps are sending sound; if one is, Holler sends the system Now Playing pause, and play afterwards.
 - The volume goes up to the level in Settings (70% by default), never down, and comes back afterwards unless someone changed it meanwhile. Muted output is unmuted for the message.
-- The chime is two bell notes drawn in code (`Audio/Chime.swift`).
+- Chimes: None; five of our own drawn in code (`AnnouncerCore/Chimes.swift`): Soft (the default, two bell notes), Bell, Triple, Gong and Rise; and the macOS alert sounds, read from /System/Library/Sounds at run time and never copied. `--chime-samples <dir>` writes ours to WAV files with measurements, without playing them.
 - The voice is Kokoro-82M on Core ML (Apache 2.0), inside the app: `scripts/fetch-kokoro.sh` downloads the pinned models
   (checked by SHA-256) and the build copies them, English voices only, into `Contents/Resources/Kokoro`. Heart is the default.
   Apple voices stay selectable and take over if Kokoro can't load.

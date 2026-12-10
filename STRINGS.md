@@ -36,7 +36,9 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 ## Settings, Sound
 - Tab: Sound
 - Volume · {n}%
-- Chime first
+- Chime (section header)
+- Chime list rows: None · Soft · Bell · Triple · Gong · Rise · {macOS sound} (macOS), like Glass (macOS) or Submarine (macOS)
+- Preview · Stop (icon button tooltips on chime rows)
 - Pause music and videos
 - The volume goes up to this while a message plays, then comes back
 - Send a test message (row and icon button tooltip)
@@ -92,6 +94,12 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 - duration must be seconds from 1 to 3600, or until_clicked
 - {field} must be true or false
 - screens must be all, pointer or main
+- chime must be a chime from GET /v1/chimes, none, true or false
+- No chime called {chime}; GET /v1/chimes lists them
+- API docs and MCP: chime field: The chime to play first: an id or name from GET /v1/chimes, like bell or Glass, or none. true plays the chime in Settings and false plays none. Default from Settings (Soft)
+- API docs: List chimes: Returns the chimes a message can start with: none, the ones the app makes, and the macOS alert sounds on this Mac
+- API docs: Chime fields: Like soft, bell or macos:glass · Like Bell or Glass · How Settings lists it: ours plainly, macOS sounds as Glass (macOS) · none, ours, or a macOS alert sound read from /System/Library/Sounds · The chime messages get when they don't name one · None, then ours, then the macOS alert sounds
+- MCP list_chimes: The chimes a message can start with: none, the ones the app makes (Soft, Bell, Triple, Gong, Rise) and the macOS alert sounds, with which one messages get by default
 - API docs and MCP: screens field: Where it shows: all (every screen at once), pointer (the screen with the pointer) or main (the screen with the menu bar). Default from Settings (all)
 - {field} isn't a field; the fields are chime, duration, flash, speak, text, title, voice, volume
 - The body must be a JSON object

@@ -35,6 +35,8 @@ enum Tools {
             return (announcer.status(), 200)
         case "list_voices":
             return (Announcer.voicesJSON(), 200)
+        case "list_chimes":
+            return (Announcer.chimesJSON(), 200)
         case "dismiss":
             let id = (args["id"] as? String)?.trimmingCharacters(in: .whitespaces).lowercased() ?? "current"
             if id == "current" || id.isEmpty {
