@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: Fermium/fermium-kit/.github/workflows/mac-ci.yml@v0.4.5
+    with:
+      kit-ref: v0.4.5
+      slug: holler
+      smoke: |
+        build/Holler.app/Contents/MacOS/Holler --chime-samples build/chimes
+        cat build/chimes/chimes.txt
+    secrets: inherit
+    permissions:
+      contents: read
