@@ -32,7 +32,9 @@ enum AppIcon {
 
         // A megaphone like the menu bar's, drawn here rather than taken from SF Symbols, whose licence keeps
         // them out of app icons. White on graphite; no amber, which means "look now" and lives on the overlay.
-        NSColor(srgbRed: 0.957, green: 0.957, blue: 0.945, alpha: 1).setFill()
+        let ink = NSColor(srgbRed: 0.957, green: 0.957, blue: 0.945, alpha: 1)
+        ink.setFill()
+        ink.setStroke()
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
         // Mouthpiece.
         NSBezierPath(roundedRect: CGRect(x: 250 * s, y: 404 * s, width: 142 * s, height: 200 * s), xRadius: 44 * s, yRadius: 44 * s).fill()
@@ -46,15 +48,13 @@ enum AppIcon {
         horn.fill()
         // Rim.
         NSBezierPath(roundedRect: CGRect(x: 676 * s, y: 262 * s, width: 72 * s, height: 484 * s), xRadius: 36 * s, yRadius: 36 * s).fill()
-        // Grip, angled down and back.
+        // Grip: one round-capped bar angled down and back. Its top sits inside the horn, so the two fills
+        // merge into one outline with no gap or sliver where they meet.
         let grip = NSBezierPath()
-        grip.move(to: p(338, 616))
-        grip.line(to: p(458, 640))
-        grip.line(to: p(470, 712))
-        grip.curve(to: p(410, 760), controlPoint1: p(474, 746), controlPoint2: p(444, 768))
-        grip.curve(to: p(372, 732), controlPoint1: p(392, 756), controlPoint2: p(380, 748))
-        grip.close()
-        grip.lineJoinStyle = .round
-        grip.fill()
+        grip.move(to: p(520, 560))
+        grip.line(to: p(466, 726))
+        grip.lineWidth = 84 * s
+        grip.lineCapStyle = .round
+        grip.stroke()
     }
 }
