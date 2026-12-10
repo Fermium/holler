@@ -23,6 +23,9 @@ final class OverlayModel: ObservableObject {
     @Published var startedAt = Date()
     @Published var flash = false
     @Published var visible = false
+    /// The flash's state, driven by the controller so every screen pulses together.
+    @Published var pulse = false
+    @Published var flashDone = false
 }
 
 struct OverlayView: View {
@@ -33,19 +36,17 @@ struct OverlayView: View {
     /// Draws the flash's amber frame without animating it, for offscreen snapshots.
     var stillFlash = false
 
-    @State private var pulse = false
-    @State private var flashDone = false
 
     private var cardWidth: CGFloat { TypeScale.cardWidth(screenWidth: size.width) }
     private var inner: CGFloat { cardWidth - 2 * padding }
     private var padding: CGFloat { (56 * min(1, max(0.6, size.width / 1440))).rounded() }
-    private var signalOn: Bool { stillFlash || (model.flash && !flashDone && (pulse || reduceMotion)) }
+    private var signalOn: Bool { stillFlash || (model.flash && !model.flashDone && (model.pulse || reduceMotion)) }
 
     var body: some View {
         ZStack {
             OverlayStyle.scrim.opacity(0.58)
-            if stillFlash || (model.flash && !flashDone && !reduceMotion) {
-                OverlayStyle.signal.opacity(pulse || stillFlash ? 0.16 : 0).allowsHitTesting(false)
+            if stillFlash || (model.flash && !model.flashDone && !reduceMotion) {
+                OverlayStyle.signal.opacity(model.pulse || stillFlash ? 0.16 : 0).allowsHitTesting(false)
             }
             card
                 .scaleEffect(model.visible ? 1 : 0.985)
@@ -57,7 +58,6 @@ struct OverlayView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Click to dismiss")
-        .task(id: model.startedAt) { await runFlash() }
     }
 
     private var card: some View {
@@ -117,25 +117,6 @@ struct OverlayView: View {
                 .font(.system(size: TypeScale.title(width: cardWidth) * 0.62, weight: .regular))
                 .foregroundStyle(OverlayStyle.muted)
         }
-    }
-
-    /// Three pulses at 2 per second, under the three-flashes-a-second line, then the border settles back.
-    /// With Reduce Motion the border stays amber for the same time without blinking.
-    private func runFlash() async {
-        flashDone = false
-        pulse = false
-        guard model.flash else { return }
-        if reduceMotion {
-            try? await Task.sleep(for: .seconds(1.5))
-        } else {
-            for _ in 0..<3 {
-                withAnimation(.easeOut(duration: 0.08)) { pulse = true }
-                try? await Task.sleep(for: .milliseconds(250))
-                withAnimation(.easeOut(duration: 0.2)) { pulse = false }
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-        }
-        withAnimation(.easeOut(duration: 0.4)) { flashDone = true }
     }
 }
 

@@ -18,6 +18,7 @@ enum Services {
     static let panes: [Pane] = [
         Pane(title: "General", symbol: "gearshape") { AnyView(GeneralPane()) },
         Pane(title: "Sound", symbol: "speaker.wave.2") { AnyView(SoundPane()) },
+        Pane(title: "Voice", symbol: "waveform") { AnyView(VoicePane()) },
         Pane(title: "API", symbol: "point.3.connected.trianglepath.dotted") { AnyView(APIPane()) },
         Pane(title: "About", symbol: "info.circle") { AnyView(AboutPane()) },
     ]

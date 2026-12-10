@@ -43,9 +43,10 @@ struct GeneralPane: View {
     var body: some View {
         Form {
             Section {
-                Picker("Show on", selection: $prefs.displays) {
-                    Text("Display with the pointer").tag(Preferences.Displays.active)
-                    Text("All displays").tag(Preferences.Displays.all)
+                Picker("Show on", selection: $prefs.screens) {
+                    Text("All screens").tag(ScreenChoice.all)
+                    Text("Screen with the pointer").tag(ScreenChoice.pointer)
+                    Text("Main screen").tag(ScreenChoice.main)
                 }
                 Picker("Show for", selection: $prefs.showSeconds) {
                     ForEach(durationOptions, id: \.1) { Text($0.0).tag($0.1) }
@@ -54,7 +55,7 @@ struct GeneralPane: View {
             } header: {
                 Text("Overlay")
             } footer: {
-                Footnote("A click dismisses a message\nAgents can set their own time and flash")
+                Footnote("A click on any screen dismisses a message\nAgents can set their own time, flash and screens")
             }
             Section {
                 Toggle("Start at login", isOn: Binding(get: { login }, set: { on in
@@ -84,10 +85,6 @@ struct GeneralPane: View {
 
 struct SoundPane: View {
     @ObservedObject private var prefs = Preferences.shared
-    @State private var voices = Speaker.installedVoices().filter { !$0.novelty && !$0.personal }
-
-    private var best: VoiceInfo? { VoicePicker.best(voices, language: Speaker.language) }
-    private var hasGoodVoice: Bool { VoicePicker.hasGoodVoice(voices, language: Speaker.language) }
 
     var body: some View {
         Form {
@@ -109,15 +106,38 @@ struct SoundPane: View {
                 Footnote("The volume goes up to this while a message plays, then comes back")
             }
             Section {
-                Toggle("Read messages aloud", isOn: $prefs.speak)
-                Picker("Voice", selection: $prefs.voice) {
-                    Text(best.map { "Best installed, \(label($0))" } ?? "Best installed").tag(String?.none)
-                    Divider()
-                    ForEach(voices.filter(\.isKokoro), id: \.id) { Text(label($0)).tag(Optional($0.id)) }
-                    Divider()
-                    ForEach(appleVoices, id: \.id) { Text(label($0)).tag(Optional($0.id)) }
+                LabeledContent("Send a test message") {
+                    IconButton(symbol: "play.fill", label: "Send a test message") { Announcer.shared.test() }
                 }
-                .disabled(!prefs.speak)
+            } footer: {
+                Footnote("It pauses music and raises the volume like a real one")
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: Voice
+
+struct VoicePane: View {
+    @ObservedObject private var prefs = Preferences.shared
+    @State private var voices = VoicePane.load()
+
+    private var best: VoiceInfo? { VoicePicker.best(voices, language: Speaker.language) }
+    private var hasGoodVoice: Bool { VoicePicker.hasGoodVoice(voices, language: Speaker.language) }
+
+    static func load() -> [VoiceInfo] { Speaker.installedVoices().filter { !$0.novelty && !$0.personal } }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Read messages aloud", isOn: $prefs.speak)
+            }
+            Section {
+                VoiceList(voices: voices.filter(\.isKokoro), apple: appleVoices, best: best, selection: $prefs.voice)
+                    .disabled(!prefs.speak)
                 if !hasGoodVoice {
                     LabeledContent {
                         IconButton(symbol: "arrow.up.forward.app", label: "Open Spoken Content settings") { Self.openVoiceSettings() }
@@ -132,19 +152,12 @@ struct SoundPane: View {
             } footer: {
                 Footnote("Agents can pick another voice for a message")
             }
-            Section {
-                LabeledContent("Send a test message") {
-                    IconButton(symbol: "play.fill", label: "Send a test message") { Announcer.shared.test() }
-                }
-            } footer: {
-                Footnote("It pauses music and raises the volume like a real one")
-            }
         }
         .formStyle(.grouped)
         .frame(width: 500)
         .fixedSize(horizontal: false, vertical: true)
         .onReceive(NotificationCenter.default.publisher(for: AVSpeechSynthesizer.availableVoicesDidChangeNotification)) { _ in
-            voices = Speaker.installedVoices().filter { !$0.novelty && !$0.personal }
+            voices = Self.load()
         }
     }
 
@@ -155,14 +168,81 @@ struct SoundPane: View {
             .sorted { $0.quality != $1.quality ? $0.quality > $1.quality : ($0.name, $0.language) < ($1.name, $1.language) }
     }
 
-    private func label(_ v: VoiceInfo) -> String {
-        if v.isKokoro { return v.name }
-        let name = v.name.contains("(") ? v.name : "\(v.name) (\(v.quality.word.capitalized))"
-        return v.quality == .standard ? v.name : name
-    }
-
     static func openVoiceSettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent")!)
+    }
+}
+
+/// The voices, Kokoro first, then Apple, each with a preview button. A click on a row picks the voice;
+/// the button says a short line in it without picking it.
+struct VoiceList: View {
+    let voices: [VoiceInfo]
+    let apple: [VoiceInfo]
+    let best: VoiceInfo?
+    @Binding var selection: String?
+    @ObservedObject private var kokoro = KokoroVoice.shared
+    @State private var playing: String?
+
+    private var chosen: String? { selection ?? best?.id }
+
+    var body: some View {
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(voices, id: \.id) { row($0) }
+                    if !voices.isEmpty && !apple.isEmpty { Divider().padding(.vertical, 4) }
+                    ForEach(apple, id: \.id) { row($0) }
+                }
+                .padding(.vertical, 4)
+            }
+            .frame(height: 392)
+            .onAppear { if let chosen { scroller.scrollTo(chosen, anchor: .center) } }
+        }
+        .onDisappear { if playing != nil { Speaker.shared.stop() } }
+    }
+
+    private func row(_ v: VoiceInfo) -> some View {
+        let selected = v.id == chosen
+        let isPlaying = playing == v.id
+        return HStack(spacing: 8) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+                .opacity(selected ? 1 : 0)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            Text(VoiceList.label(v))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            IconButton(symbol: isPlaying ? "stop.fill" : "play.fill", label: isPlaying ? "Stop" : "Preview") { toggle(v) }
+                .disabled(v.isKokoro && !kokoro.hasPreview(String(v.id.dropFirst(VoiceInfo.kokoroPrefix.count))))
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 28)
+        .contentShape(Rectangle())
+        .onTapGesture { selection = v.id }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .id(v.id)
+    }
+
+    private func toggle(_ v: VoiceInfo) {
+        if playing == v.id {
+            Speaker.shared.stop()
+            playing = nil
+            return
+        }
+        playing = v.id
+        Task {
+            await Speaker.shared.preview(v)
+            if playing == v.id { playing = nil }
+        }
+    }
+
+    static func label(_ v: VoiceInfo) -> String {
+        if v.isKokoro { return v.name.replacingOccurrences(of: " (Kokoro)", with: "") }
+        let name = v.name.contains("(") ? v.name : "\(v.name) (\(v.quality.word.capitalized))"
+        return v.quality == .standard ? v.name : name
     }
 }
 

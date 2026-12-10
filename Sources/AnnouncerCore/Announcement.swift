@@ -32,10 +32,11 @@ public struct Announcement: Sendable, Equatable, Identifiable {
     public var flash: Bool?
     public var chime: Bool?
     public var speak: Bool?
+    public var screens: ScreenChoice?
     public var createdAt: Date
 
     public init(id: String = "", text: String, title: String? = nil, voice: String? = nil, volume: Int? = nil, showFor: ShowFor? = nil,
-                flash: Bool? = nil, chime: Bool? = nil, speak: Bool? = nil, createdAt: Date = Date()) {
+                flash: Bool? = nil, chime: Bool? = nil, speak: Bool? = nil, screens: ScreenChoice? = nil, createdAt: Date = Date()) {
         self.id = id
         self.text = text
         self.title = title
@@ -45,13 +46,14 @@ public struct Announcement: Sendable, Equatable, Identifiable {
         self.flash = flash
         self.chime = chime
         self.speak = speak
+        self.screens = screens
         self.createdAt = createdAt
     }
 
     /// The request with every default filled in.
     public func resolved(_ d: AnnouncementDefaults) -> Resolved {
         Resolved(id: id, text: text, title: title, voice: voice ?? d.voice, volume: volume ?? d.volume, showFor: showFor ?? d.showFor,
-                 flash: flash ?? d.flash, chime: chime ?? d.chime, speak: speak ?? d.speak)
+                 flash: flash ?? d.flash, chime: chime ?? d.chime, speak: speak ?? d.speak, screens: screens ?? d.screens)
     }
 
     public struct Resolved: Sendable, Equatable {
@@ -64,6 +66,7 @@ public struct Announcement: Sendable, Equatable, Identifiable {
         public var flash: Bool
         public var chime: Bool
         public var speak: Bool
+        public var screens: ScreenChoice
     }
 }
 
@@ -75,8 +78,11 @@ public struct AnnouncementDefaults: Sendable, Equatable {
     public var chime: Bool
     public var speak: Bool
     public var voice: String?
+    public var screens: ScreenChoice
 
-    public init(volume: Int = 70, showFor: ShowFor = .seconds(10), flash: Bool = true, chime: Bool = true, speak: Bool = true, voice: String? = nil) {
+    public init(volume: Int = 70, showFor: ShowFor = .seconds(10), flash: Bool = true, chime: Bool = true, speak: Bool = true, voice: String? = nil,
+                screens: ScreenChoice = .all) {
+        self.screens = screens
         self.volume = volume
         self.showFor = showFor
         self.flash = flash
@@ -102,7 +108,7 @@ public struct AnnounceError: Error, Sendable, Equatable {
 }
 
 public enum AnnouncementParser {
-    public static let fields: Set<String> = ["text", "title", "voice", "volume", "duration", "flash", "chime", "speak"]
+    public static let fields: Set<String> = ["text", "title", "voice", "volume", "duration", "flash", "chime", "speak", "screens"]
 
     /// Reads a JSON object from POST /v1/announce or the announce tool.
     public static func parse(_ object: [String: Any]) throws(AnnounceError) -> Announcement {
@@ -138,6 +144,12 @@ public enum AnnouncementParser {
         a.flash = try bool(values, "flash")
         a.chime = try bool(values, "chime")
         a.speak = try bool(values, "speak")
+        if let raw = values["screens"] {
+            guard let word = raw as? String, let choice = ScreenChoice(word: word) else {
+                throw .bad("bad_screens", "screens must be all, pointer or main")
+            }
+            a.screens = choice
+        }
         return a
     }
 

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import KokoroCoreML
 
@@ -26,6 +27,16 @@ enum KokoroBench {
                 let r = try engine.synthesize(text: ten, voice: voice)
                 say(String(format: "ten words, run %d: %.3f s to synthesise %.2f s of speech (%.1fx real time)", run, r.synthesisTime, r.duration, r.realTimeFactor))
             }
+            // Preview latency: from asking for the preview line to the first playable sound, as Settings does it.
+            // Previews play from samples made once per voice: time to make one, and to make a playable buffer from it.
+            let p0 = Date()
+            let made = try engine.synthesize(text: KokoroVoice.previewLine, voice: "bf_emma").samples
+            say(String(format: "making one voice's preview samples: %.3f s", Date().timeIntervalSince(p0)))
+            let b0 = Date()
+            let buffer = AVAudioPCMBuffer(pcmFormat: KokoroEngine.audioFormat, frameCapacity: AVAudioFrameCount(made.count))!
+            buffer.frameLength = AVAudioFrameCount(made.count)
+            made.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+            say(String(format: "preview start from cached samples: %.4f s to a playable buffer", Date().timeIntervalSince(b0)))
             let r = try KokoroVoice.render("Build finished. Three tests failed in the payments module", voice: voice, engine: engine, to: out)
             say(String(format: "sample: %@, voice %@, %.2f s of speech, synthesised in %.3f s", out.path, voice, r.duration, r.synthesisTime))
         } catch {

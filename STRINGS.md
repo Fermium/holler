@@ -25,11 +25,11 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 ## Settings, General
 - Tab: General
 - Overlay
-- Show on: Display with the pointer · All displays
+- Show on: All screens · Screen with the pointer · Main screen
 - Show for: 5 seconds · 10 seconds · 20 seconds · 30 seconds · 1 minute · Until clicked · {n} seconds
 - Flash to get attention
-- A click dismisses a message
-- Agents can set their own time and flash
+- A click on any screen dismisses a message
+- Agents can set their own time, flash and screens
 - Start at login
 - macOS refused: {reason}
 
@@ -39,14 +39,19 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 - Chime first
 - Pause music and videos
 - The volume goes up to this while a message plays, then comes back
+- Send a test message (row and icon button tooltip)
+- It pauses music and raises the volume like a real one
+
+## Settings, Voice
+- Tab: Voice
 - Read messages aloud
-- Voice: Best installed · Best installed, {voice} · {Kokoro voice} (Kokoro), like Heart (Kokoro) or Emma (Kokoro) · {Apple voice} (Premium) · {Apple voice} (Enhanced) · {Apple voice}
+- Voice list rows: {Kokoro voice}, like Heart or Emma · {Apple voice} (Premium) · {Apple voice} (Enhanced) · {Apple voice}
+- Preview · Stop (icon button tooltips)
+- Preview line, spoken: Build finished. Three tests failed
 - No premium voice installed (shown only when Kokoro can't load and no premium or enhanced Apple voice is installed)
 - Download one in Spoken Content, under System Voice, Manage Voices
 - Open Spoken Content settings (icon button tooltip)
 - Agents can pick another voice for a message
-- Send a test message (row and icon button tooltip)
-- It pauses music and raises the volume like a real one
 
 ## Settings, API
 - Tab: API
@@ -83,6 +88,8 @@ Every string people or agents see, as shipped in 0.1.0. `{name}` is Brand.name (
 - volume must be a number from 0 to 100
 - duration must be seconds from 1 to 3600, or until_clicked
 - {field} must be true or false
+- screens must be all, pointer or main
+- API docs and MCP: screens field: Where it shows: all (every screen at once), pointer (the screen with the pointer) or main (the screen with the menu bar). Default from Settings (all)
 - {field} isn't a field; the fields are chime, duration, flash, speak, text, title, voice, volume
 - The body must be a JSON object
 - 50 messages are already waiting; try again later or clear the queue

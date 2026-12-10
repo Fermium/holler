@@ -26,6 +26,7 @@ enum APISpec {
         Field("flash", .boolean("Flash the overlay three times to catch the eye. Default from Settings (on)")),
         Field("chime", .boolean("Play the chime first. Default from Settings (on)")),
         Field("speak", .boolean("Read the message aloud. Default from Settings (on)")),
+        Field("screens", .string("Where it shows: all (every screen at once), pointer (the screen with the pointer) or main (the screen with the menu bar). Default from Settings (all)", values: ["all", "pointer", "main"])),
     ]
 
     static let message: [Field] = [
@@ -90,7 +91,7 @@ enum APISpec {
             Field("flash", .boolean(), required: true),
             Field("chime", .boolean(), required: true),
             Field("speak", .boolean(), required: true),
-            Field("displays", .string("Where the overlay shows: the display with the pointer, or every display", values: ["active", "all"]), required: true),
+            Field("screens", .string("Where the overlay shows: every screen, the screen with the pointer, or the main screen", values: ["all", "pointer", "main"]), required: true),
             Field("pause_media", .boolean("Music and videos pause while messages play"), required: true),
         ], "What a message gets for each field it leaves out. People change these in Settings")),
         ("Voice", .object(voice)),

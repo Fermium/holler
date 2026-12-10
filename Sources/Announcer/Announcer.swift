@@ -106,7 +106,7 @@ final class Announcer {
             let closesAt: Date? = if case .seconds(let s) = a.showFor { started.addingTimeInterval(s) } else { nil }
             currentResolved = a
             currentClosesAt = closesAt
-            overlay.show(a, waiting: queue.waiting.count, closesAt: closesAt, allDisplays: prefs.displays == .all)
+            overlay.show(a, waiting: queue.waiting.count, closesAt: closesAt)
             onChange?()
 
             let progress = SoundProgress()
@@ -160,6 +160,7 @@ final class Announcer {
         if let v = a.flash { o["flash"] = v }
         if let v = a.chime { o["chime"] = v }
         if let v = a.speak { o["speak"] = v }
+        if let v = a.screens { o["screens"] = v.rawValue }
         if state == "showing", let started = queue.currentStartedAt {
             o["started_at"] = Self.iso.string(from: started)
             if let end = currentClosesAt { o["closes_in"] = max(0, Int(end.timeIntervalSinceNow.rounded(.up))) }
@@ -181,7 +182,7 @@ final class Announcer {
             },
             "defaults": [
                 "volume": prefs.volume, "duration": prefs.showFor.json, "flash": prefs.flash, "chime": prefs.chime, "speak": prefs.speak,
-                "displays": prefs.displays.rawValue, "pause_media": prefs.pauseMedia,
+                "screens": prefs.screens.rawValue, "pause_media": prefs.pauseMedia,
             ] as [String: Any],
             "version": AppIdentity.version,
         ]

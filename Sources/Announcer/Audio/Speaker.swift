@@ -47,6 +47,18 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         return query.flatMap { VoicePicker.match($0, in: all) } ?? VoicePicker.best(all, language: language)
     }
 
+    /// Says the preview line in one voice, as it is: no music pause, no volume change, no overlay.
+    /// Does nothing while a message plays.
+    func preview(_ voice: VoiceInfo) async {
+        guard Announcer.shared.queue.current == nil else { return }
+        stop()
+        if voice.isKokoro {
+            try? await KokoroVoice.shared.playPreview(String(voice.id.dropFirst(VoiceInfo.kokoroPrefix.count)))
+        } else {
+            await speakApple(KokoroVoice.previewLine, voice: AVSpeechSynthesisVoice(identifier: voice.id))
+        }
+    }
+
     /// Speaks and returns when done or stopped.
     func speak(_ text: String, voice: String?) async {
         stop()

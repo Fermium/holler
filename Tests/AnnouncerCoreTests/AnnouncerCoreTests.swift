@@ -1,4 +1,5 @@
 @testable import AnnouncerCore
+import CoreGraphics
 import Foundation
 import Testing
 
@@ -164,5 +165,67 @@ import Testing
         #expect(VoicePicker.match("kokoro:af_heart", in: voices)?.id == "kokoro:af_heart")
         #expect(VoicePicker.match("Emma", in: voices)?.id == "kokoro:bf_emma")
         #expect(VoicePicker.match("Serena", in: voices)?.id == apple.id)
+    }
+}
+
+@Suite struct ScreenTests {
+    // A laptop at the origin, a 4K display to its right at another scale, a third above.
+    let laptop = ScreenInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982), scale: 2)
+    let wide = ScreenInfo(id: 2, frame: CGRect(x: 1512, y: 0, width: 2560, height: 1440), scale: 1)
+    let top = ScreenInfo(id: 3, frame: CGRect(x: 0, y: 982, width: 1920, height: 1080), scale: 2)
+    var all: [ScreenInfo] { [laptop, wide, top] }
+
+    @Test func choices() {
+        #expect(ScreenPicker.select(.all, screens: all, pointer: .zero).map(\.id) == [1, 2, 3])
+        #expect(ScreenPicker.select(.main, screens: all, pointer: CGPoint(x: 2000, y: 100)).map(\.id) == [1])
+        #expect(ScreenPicker.select(.pointer, screens: all, pointer: CGPoint(x: 2000, y: 100)).map(\.id) == [2])
+        #expect(ScreenPicker.select(.pointer, screens: all, pointer: CGPoint(x: 100, y: 1500)).map(\.id) == [3])
+    }
+
+    @Test func pointerInAGapFallsBackToMain() {
+        #expect(ScreenPicker.select(.pointer, screens: all, pointer: CGPoint(x: 3000, y: 1800)).map(\.id) == [1])
+    }
+
+    @Test func noScreensNoPanels() {
+        #expect(ScreenPicker.select(.all, screens: [], pointer: .zero).isEmpty)
+        #expect(ScreenPicker.select(.pointer, screens: [], pointer: .zero).isEmpty)
+    }
+
+    @Test func pluggingInAddsAPanelForAll() {
+        let c = ScreenPicker.update(.all, showing: [laptop], screens: [laptop, wide], pointer: .zero)
+        #expect(c.remove.isEmpty && c.add.map(\.id) == [2] && c.move.isEmpty)
+    }
+
+    @Test func unpluggingRemovesItsPanel() {
+        let c = ScreenPicker.update(.all, showing: [laptop, wide], screens: [laptop], pointer: .zero)
+        #expect(c.remove == [2] && c.add.isEmpty)
+    }
+
+    @Test func oneScreenChoiceStaysPutUntilItsScreenGoes() {
+        let stays = ScreenPicker.update(.pointer, showing: [wide], screens: all, pointer: CGPoint(x: 10, y: 10))
+        #expect(stays.remove.isEmpty && stays.add.isEmpty)
+        let moves = ScreenPicker.update(.pointer, showing: [wide], screens: [laptop, top], pointer: CGPoint(x: 10, y: 10))
+        #expect(moves.remove == [2] && moves.add.map(\.id) == [1])
+    }
+
+    @Test func resolutionOrScaleChangeRedrawsThePanel() {
+        var sharper = wide
+        sharper.scale = 2
+        let c = ScreenPicker.update(.all, showing: [laptop, wide], screens: [laptop, sharper], pointer: .zero)
+        #expect(c.move.map(\.id) == [2] && c.remove.isEmpty && c.add.isEmpty)
+    }
+
+    @Test func allScreensGoneThenOneReturns() {
+        let gone = ScreenPicker.update(.all, showing: [laptop], screens: [], pointer: .zero)
+        #expect(gone.remove == [1])
+        let back = ScreenPicker.update(.all, showing: [], screens: [laptop], pointer: .zero)
+        #expect(back.add.map(\.id) == [1])
+    }
+
+    @Test func requestWords() throws {
+        #expect(try AnnouncementParser.parse(["text": "x", "screens": "pointer"]).screens == .pointer)
+        #expect(try AnnouncementParser.parse(["text": "x", "screens": "Main screen"]).screens == .main)
+        #expect(try AnnouncementParser.parse(["text": "x"]).resolved(AnnouncementDefaults()).screens == .all)
+        #expect(throws: AnnounceError.self) { try AnnouncementParser.parse(["text": "x", "screens": "left"]) }
     }
 }

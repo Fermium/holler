@@ -8,14 +8,10 @@ final class Preferences: ObservableObject {
     static let shared = Preferences()
     private let defaults = UserDefaults.standard
 
-    enum Displays: String, CaseIterable {
-        case active, all
-    }
-
     private enum Key {
         static let volume = "volume", seconds = "showSeconds", untilClicked = "showUntilClicked"
         static let flash = "flash", chime = "chime", speak = "speak", voice = "voice"
-        static let pauseMedia = "pauseMedia", displays = "displays"
+        static let pauseMedia = "pauseMedia", screens = "screens"
     }
 
     /// Output volume while a message plays, 0 to 100. The app raises the volume to this, never lowers it.
@@ -28,11 +24,12 @@ final class Preferences: ObservableObject {
     /// A voice identifier, or nil for the best one installed.
     @Published var voice: String? { didSet { defaults.set(voice, forKey: Key.voice) } }
     @Published var pauseMedia: Bool { didSet { defaults.set(pauseMedia, forKey: Key.pauseMedia) } }
-    @Published var displays: Displays { didSet { defaults.set(displays.rawValue, forKey: Key.displays) } }
+    /// Where the overlay shows: every screen by default.
+    @Published var screens: ScreenChoice { didSet { defaults.set(screens.rawValue, forKey: Key.screens) } }
 
     private init() {
         defaults.register(defaults: [Key.volume: 70, Key.seconds: 10.0, Key.flash: true, Key.chime: true, Key.speak: true,
-                                     Key.pauseMedia: true, Key.displays: Displays.active.rawValue])
+                                     Key.pauseMedia: true, Key.screens: ScreenChoice.all.rawValue])
         volume = min(100, max(0, defaults.integer(forKey: Key.volume)))
         showSeconds = max(0, defaults.double(forKey: Key.seconds))
         flash = defaults.bool(forKey: Key.flash)
@@ -40,12 +37,12 @@ final class Preferences: ObservableObject {
         speak = defaults.bool(forKey: Key.speak)
         voice = defaults.string(forKey: Key.voice)
         pauseMedia = defaults.bool(forKey: Key.pauseMedia)
-        displays = Displays(rawValue: defaults.string(forKey: Key.displays) ?? "") ?? .active
+        screens = ScreenChoice(rawValue: defaults.string(forKey: Key.screens) ?? "") ?? .all
     }
 
     var showFor: ShowFor { showSeconds > 0 ? .seconds(showSeconds) : .untilClicked }
 
     var announcementDefaults: AnnouncementDefaults {
-        AnnouncementDefaults(volume: volume, showFor: showFor, flash: flash, chime: chime, speak: speak, voice: voice)
+        AnnouncementDefaults(volume: volume, showFor: showFor, flash: flash, chime: chime, speak: speak, voice: voice, screens: screens)
     }
 }

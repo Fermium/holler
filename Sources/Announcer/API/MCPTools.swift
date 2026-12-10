@@ -82,6 +82,8 @@ enum MCPTools {
                  ("flash", ["type": "boolean", "description": "Flash the overlay three times. Default true"]),
                  ("chime", ["type": "boolean", "description": "Play the chime first. Default true"]),
                  ("speak", ["type": "boolean", "description": "Read the message aloud. Default true"]),
+                 ("screens", ["type": "string", "enum": ["all", "pointer", "main"],
+                              "description": "Where it shows: all (every screen at once), pointer (the screen with the pointer) or main (the screen with the menu bar). Default all"]),
              ],
              required: ["text"]),
         Spec(name: "status", title: "Status",

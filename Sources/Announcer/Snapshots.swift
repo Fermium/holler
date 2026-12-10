@@ -11,6 +11,8 @@ enum Snapshots {
         guard let index = args.firstIndex(of: "--snapshots") else { return false }
         let dir = URL(fileURLWithPath: index + 1 < args.count ? args[index + 1] : "snapshots", isDirectory: true)
         KokoroVoice.shared.load()
+        let until = Date().addingTimeInterval(60)
+        while KokoroVoice.shared.previews.count < KokoroVoice.shared.voices.count, Date() < until { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
         let surfaces = Services.panes.enumerated().map { i, pane in
             Snapshotter.Surface(name: "settings-\(pane.title.lowercased())") { settingsWindow(selecting: i) }
         }
