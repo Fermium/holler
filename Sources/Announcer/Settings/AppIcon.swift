@@ -1,8 +1,7 @@
 import AppKit
 
-/// The app icon, drawn in code: a graphite plate holding the overlay card itself, two lines of big type
-/// and the countdown hairline, with the signal amber border it flashes. Self-contained so the build
-/// script can compile it alone with scripts/icon/main.swift.
+/// The app icon, drawn in code: the graphite plate with a white megaphone like the menu bar's.
+/// Self-contained so the build script can compile it alone with scripts/icon/main.swift.
 enum AppIcon {
     static func image(size: CGFloat) -> NSImage {
         NSImage(size: NSSize(width: size, height: size), flipped: true) { rect in
@@ -31,27 +30,31 @@ enum AppIcon {
         rim.lineWidth = 3 * s
         rim.stroke()
 
-        // The card, with the amber border it flashes.
-        let card = CGRect(x: 196 * s, y: 300 * s, width: 632 * s, height: 424 * s)
-        let cardRadius = 64 * s
-        let cardPath = NSBezierPath(roundedRect: card, xRadius: cardRadius, yRadius: cardRadius)
-        NSColor(srgbRed: 0.094, green: 0.098, blue: 0.106, alpha: 1).setFill()
-        cardPath.fill()
-        NSColor(srgbRed: 1.0, green: 0.69, blue: 0.13, alpha: 1).setStroke()
-        let border = NSBezierPath(roundedRect: card.insetBy(dx: 9 * s, dy: 9 * s), xRadius: cardRadius - 9 * s, yRadius: cardRadius - 9 * s)
-        border.lineWidth = 18 * s
-        border.stroke()
-
-        // Two lines of big type, then the countdown.
-        let ink = NSColor(srgbRed: 0.957, green: 0.957, blue: 0.945, alpha: 1)
-        let x = card.minX + 76 * s
-        ink.setFill()
-        NSBezierPath(roundedRect: CGRect(x: x, y: card.minY + 92 * s, width: 440 * s, height: 64 * s), xRadius: 18 * s, yRadius: 18 * s).fill()
-        NSBezierPath(roundedRect: CGRect(x: x, y: card.minY + 188 * s, width: 300 * s, height: 64 * s), xRadius: 18 * s, yRadius: 18 * s).fill()
-        NSColor(white: 1, alpha: 0.14).setFill()
-        let track = CGRect(x: x, y: card.maxY - 104 * s, width: card.width - 152 * s, height: 14 * s)
-        NSBezierPath(roundedRect: track, xRadius: 7 * s, yRadius: 7 * s).fill()
-        ink.withAlphaComponent(0.64).setFill()
-        NSBezierPath(roundedRect: CGRect(x: x, y: track.minY, width: track.width * 0.62, height: track.height), xRadius: 7 * s, yRadius: 7 * s).fill()
+        // A megaphone like the menu bar's, drawn here rather than taken from SF Symbols, whose licence keeps
+        // them out of app icons. White on graphite; no amber, which means "look now" and lives on the overlay.
+        NSColor(srgbRed: 0.957, green: 0.957, blue: 0.945, alpha: 1).setFill()
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
+        // Mouthpiece.
+        NSBezierPath(roundedRect: CGRect(x: 250 * s, y: 404 * s, width: 142 * s, height: 200 * s), xRadius: 44 * s, yRadius: 44 * s).fill()
+        // Horn, flaring to the right with slightly bowed sides.
+        let horn = NSBezierPath()
+        horn.move(to: p(414, 404))
+        horn.curve(to: p(652, 300), controlPoint1: p(510, 396), controlPoint2: p(590, 350))
+        horn.line(to: p(652, 708))
+        horn.curve(to: p(414, 604), controlPoint1: p(590, 658), controlPoint2: p(510, 612))
+        horn.close()
+        horn.fill()
+        // Rim.
+        NSBezierPath(roundedRect: CGRect(x: 676 * s, y: 262 * s, width: 72 * s, height: 484 * s), xRadius: 36 * s, yRadius: 36 * s).fill()
+        // Grip, angled down and back.
+        let grip = NSBezierPath()
+        grip.move(to: p(338, 616))
+        grip.line(to: p(458, 640))
+        grip.line(to: p(470, 712))
+        grip.curve(to: p(410, 760), controlPoint1: p(474, 746), controlPoint2: p(444, 768))
+        grip.curve(to: p(372, 732), controlPoint1: p(392, 756), controlPoint2: p(380, 748))
+        grip.close()
+        grip.lineJoinStyle = .round
+        grip.fill()
     }
 }
