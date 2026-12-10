@@ -10,6 +10,7 @@ over the screen. Messages queue one after another. Afterwards the music and the 
     ./scripts/build-app.sh          # build/Holler.app, signed ad hoc
     open build/Holler.app
     open -n -W build/Holler.app --args --snapshots ~/Desktop/holler-shots   # overlay and Settings, rendered offscreen
+    scripts/render-demo.sh ~/Desktop/holler-clips    # demo videos with sound, rendered offscreen, nothing played
 
 macOS 26 or later, on fermium-kit (Settings, About, updates, copy rules) and fermium-api (HTTP API, MCP, docs page).
 
