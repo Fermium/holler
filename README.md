@@ -34,6 +34,12 @@ the app bundle, and a test fails if the name shows up anywhere else in Sources.
 
     claude mcp add --transport http holler http://127.0.0.1:47340/mcp --header "Authorization: Bearer $(cat ~/Library/Application\ Support/Holler/token)"
 
+## Glama
+
+[![Fermium/holler MCP server](https://glama.ai/mcp/servers/Fermium/holler/badges/score.svg)](https://glama.ai/mcp/servers/Fermium/holler)
+
+The MCP server of Holler is listed on [Glama](https://glama.ai/mcp/servers/Fermium/holler), where you can browse its tools and check its quality score.
+
 ## How the sound works
 
 - Music and Spotify are asked over Apple Events whether they're playing (macOS asks once for each), and only paused and resumed if they were.
